@@ -10,6 +10,8 @@ x-app: &app
   image: tripwire-app:dev
   env_file: .env
   restart: unless-stopped
+  volumes:
+    - ./data:/app/data
 
 services:
   kafka:
@@ -67,11 +69,39 @@ services:
 
   init:
     <<: *app
-    command: ["python", "-m", "tripwire.init"]
+    command: ["python", "-m", "tripwire.init"]  # first run includes the ~6 min backfill
     restart: "no"
     depends_on:
       kafka: {condition: service_healthy}
       postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  simulator:
+    <<: *app
+    command: ["python", "-m", "tripwire.simulator.main"]
+    ports: ["8001:8001"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  stream-processor:
+    <<: *app
+    command: ["python", "-m", "tripwire.stream.main"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   probe:
     <<: *app

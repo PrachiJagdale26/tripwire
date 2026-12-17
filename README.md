@@ -4,8 +4,8 @@ Real-time fraud detection under live attack: an adversary simulator launches fra
 against a streaming scoring system (Kafka → Feast/Redis → LightGBM + SHAP), which detects,
 explains, degrades gracefully and adapts, all visible in Grafana.
 
-**Status: Phase 1 (skeleton) complete.** See [PLAN.md](PLAN.md) for the phase plan and
-[results/phase1.md](results/phase1.md) for what was measured. The full README lands in Phase 7.
+**Status: Phase 2 (simulator + stream processor) complete.** See [PLAN.md](PLAN.md) for the phase
+plan, [results/phase1.md](results/phase1.md) and [results/phase2.md](results/phase2.md) for what was measured. The full README lands in Phase 7.
 
 ## Quick start
 
@@ -21,14 +21,30 @@ Prometheus: http://localhost:9090 · Kafka from the host: `localhost:9094`
 `make up` creates `.env` from `.env.example` on first run; change the passwords there.
 Behind a TLS-intercepting proxy, pass its CA: `make up EXTRA_CA_CERT=/path/to/ca.crt`.
 
-## Services (Phase 1)
+## Services (Phase 2)
 
 | Service | Role |
 |---|---|
 | kafka | KRaft broker, single node, topics from `config.yaml` |
 | redis | Redis Stack (RedisBloom for the compromised-device filter) |
 | postgres | decision log and label store (tables arrive in Phases 3–4) |
-| init | one-shot: creates topics, applies `sql/` migrations |
+| init | one-shot: topics, `sql/` migrations, `feast apply`, 30-day backfill (first run ~5 min) |
+| simulator | 300k-card population, normal traffic, attacks via `POST /attacks/{type}` (port 8001) |
+| stream-processor | exact windows + Redis primitives → Feast pushes, parquet landing, DLQ, chargebacks → Bloom |
 | probe | synthetic check: Kafka round trip, RedisBloom, Postgres write → Prometheus |
 | prometheus | scrapes services, evaluates `infra/prometheus/alerts.yml` |
 | grafana | SRE / ML / Business dashboards provisioned from `infra/grafana/` |
+
+## Driving it (Phase 2)
+
+```bash
+make attack TYPE=card_testing DURATION=60   # or account_takeover, mule_ring, adaptive
+```
+
+```bash
+make traffic TPS=500
+```
+
+```bash
+make backfill FORCE=1
+```

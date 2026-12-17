@@ -70,12 +70,62 @@ class ProbeConfig(BaseModel):
     metrics_port: int = 8000
 
 
+class ChargebackConfig(BaseModel):
+    min_days: float = 1
+    max_days: float = 30
+    attack_prob: dict[str, float] = Field(default_factory=dict)
+    normal_prob: float = 0.0
+
+
+class SimulatorConfig(BaseModel):
+    seed: int = 42
+    n_cards: int = 300_000
+    n_merchants: int = 20_000
+    tps: float = 200
+    api_port: int = 8001
+    metrics_port: int = 8000
+    seconds_per_sim_day: float = 60
+    chargeback: ChargebackConfig = Field(default_factory=ChargebackConfig)
+
+
+class AttackParams(BaseModel):
+    duration_s: float = 120
+    rate_per_s: float = 10
+    n_cards: int = 20
+    n_devices: int = 3
+
+
+class StreamConfig(BaseModel):
+    metrics_port: int = 8000
+    batch_size: int = 500
+    push_interval_ms: int = 200
+    parquet_flush_s: float = 30
+    ttl_s: dict[str, int] = Field(default_factory=dict)
+
+
+class FeastConfig(BaseModel):
+    repo_path: str = "src/tripwire/features"
+    data_dir: str = "data"
+
+
+class BackfillConfig(BaseModel):
+    history_days: int = 30
+    history_rate_per_card_day: float = 1
+    training_hours: float = 4
+    campaigns_per_hour: dict[str, float] = Field(default_factory=dict)
+
+
 class Config(BaseModel):
     kafka: KafkaConfig
     redis: RedisConfig
     postgres: PostgresConfig
     grafana: GrafanaConfig
     probe: ProbeConfig = Field(default_factory=ProbeConfig)
+    simulator: SimulatorConfig = Field(default_factory=SimulatorConfig)
+    attacks: dict[str, AttackParams] = Field(default_factory=dict)
+    stream: StreamConfig = Field(default_factory=StreamConfig)
+    feast: FeastConfig = Field(default_factory=FeastConfig)
+    backfill: BackfillConfig = Field(default_factory=BackfillConfig)
 
 
 def apply_env_overrides(raw: dict[str, Any], env: dict[str, str]) -> dict[str, Any]:

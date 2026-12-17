@@ -8,6 +8,7 @@
   "schemaVersion": 39,
   "version": 1,
   "refresh": "5s",
+  "editable": false,
   "time": {
     "from": "now-15m",
     "to": "now"
@@ -103,44 +104,23 @@
   "panels": [
     {
       "type": "row",
-      "title": "Money and queue",
+      "title": "Attack traffic (simulator ground truth: never shown to the model)",
       "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
         "h": 1
       },
-      "panels": [],
       "id": 1
     },
     {
-      "type": "text",
-      "title": "",
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 24,
-        "h": 3
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "$ fraud prevented, $ false-positive cost, analyst queue depth vs capacity and alerts by attack type land here in **Phase 4**."
-      },
-      "id": 2
-    },
-    {
-      "type": "stat",
-      "title": "Platform dependencies",
+      "type": "timeseries",
+      "title": "Attack transactions by type",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 24,
-        "h": 4
       },
       "targets": [
         {
@@ -149,8 +129,52 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "tripwire_dependency_up",
-          "legendFormat": "{{dependency}}"
+          "expr": "sum by (attack_type) (rate(tripwire_sim_events_total{kind=\"attack\"}[1m]))",
+          "legendFormat": "{{attack_type}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 16,
+        "h": 8
+      },
+      "id": 2
+    },
+    {
+      "type": "stat",
+      "title": "Active campaigns",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (attack_type) (tripwire_sim_active_campaigns)",
+          "legendFormat": "{{attack_type}}"
         }
       ],
       "options": {
@@ -165,6 +189,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -174,28 +199,48 @@
               },
               {
                 "color": "green",
-                "value": 1
+                "value": 0
               }
             ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN"
-                },
-                "1": {
-                  "text": "UP"
-                }
-              }
-            }
-          ]
+          }
         },
         "overrides": []
       },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 8
+      },
       "id": 3
+    },
+    {
+      "type": "row",
+      "title": "Money and queue",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 1
+      },
+      "id": 4
+    },
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "$ fraud prevented, $ false-positive cost, analyst queue depth vs capacity and alerts by attack type land here in **Phase 4**."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 3
+      },
+      "id": 5
     }
-  ],
-  "editable": false
+  ]
 }

@@ -54,7 +54,8 @@ def test_postgres_migrated(cfg):
 def test_prometheus_targets_up():
     targets = httpx.get(f"{PROM}/api/v1/targets", timeout=5).json()["data"]["activeTargets"]
     health = {t["labels"]["job"]: t["health"] for t in targets}
-    assert health == {"prometheus": "up", "probe": "up"}
+    assert set(health) >= {"prometheus", "probe"}
+    assert set(health.values()) == {"up"}, health
 
 
 def test_probe_reports_all_dependencies_up():

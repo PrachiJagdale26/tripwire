@@ -8,6 +8,7 @@
   "schemaVersion": 39,
   "version": 1,
   "refresh": "5s",
+  "editable": false,
   "time": {
     "from": "now-15m",
     "to": "now"
@@ -105,42 +106,49 @@
       "type": "row",
       "title": "Model quality",
       "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
         "h": 1
       },
-      "panels": [],
       "id": 1
     },
     {
       "type": "text",
       "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "PSI drift, score distribution, precision/recall by prediction-time cohort **with % labels still pending**, and champion vs shadow challenger land here in **Phases 3\u20135**. Shared annotations are already wired."
+      },
       "gridPos": {
         "x": 0,
         "y": 1,
         "w": 24,
-        "h": 5
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "PSI drift, score distribution, precision/recall by prediction-time cohort **with % labels still pending**, and champion vs shadow challenger land here in **Phases 3\u20135**.\n\nAnnotations for attacks, deploys, chaos and drift are already wired: they appear on every panel of this dashboard."
+        "h": 3
       },
       "id": 2
     },
     {
-      "type": "stat",
-      "title": "Platform dependencies",
+      "type": "row",
+      "title": "Labels",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 1
+      },
+      "id": 3
+    },
+    {
+      "type": "timeseries",
+      "title": "Chargebacks released (delayed labels)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 6,
-        "w": 24,
-        "h": 4
       },
       "targets": [
         {
@@ -149,53 +157,30 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "tripwire_dependency_up",
-          "legendFormat": "{{dependency}}"
+          "expr": "sum by (source) (rate(tripwire_sim_chargebacks_total[5m])) * 60",
+          "legendFormat": "{{source}}/min"
         }
       ],
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ]
-        },
-        "colorMode": "background",
-        "graphMode": "none",
-        "textMode": "value_and_name"
-      },
       "fieldConfig": {
         "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "green",
-                "value": 1
-              }
-            ]
-          },
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DOWN"
-                },
-                "1": {
-                  "text": "UP"
-                }
-              }
-            }
-          ]
+          "unit": "short",
+          "custom": {}
         },
         "overrides": []
       },
-      "id": 3
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 7
+      },
+      "id": 4
     }
-  ],
-  "editable": false
+  ]
 }

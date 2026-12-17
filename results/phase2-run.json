@@ -1,0 +1,41 @@
+{
+  "measured_at": "2026-12-17T18:42:29Z",
+  "throughput": [
+    {
+      "target_tps": 200,
+      "produced_per_s": 200.8545,
+      "consumed_per_s": 200.4,
+      "max_lag_1m": 8.0,
+      "batch_p99_s": 0.0079,
+      "event_to_features_p50_s": 0.0685,
+      "event_to_features_p99_s": 0.2333,
+      "push_p99_s": 0.0248,
+      "stream_cpu": "16.84%",
+      "simulator_cpu": "4.77%"
+    },
+    {
+      "target_tps": 500,
+      "produced_per_s": 500.2364,
+      "consumed_per_s": 499.3636,
+      "max_lag_1m": 27.0,
+      "batch_p99_s": 0.0107,
+      "event_to_features_p50_s": 0.0725,
+      "event_to_features_p99_s": 0.2404,
+      "push_p99_s": 0.0334,
+      "stream_cpu": "16.51%",
+      "simulator_cpu": "4.16%"
+    },
+    {
+      "target_tps": 1000,
+      "produced_per_s": 1000.1818,
+      "consumed_per_s": 997.9636,
+      "max_lag_1m": 63.0,
+      "batch_p99_s": 0.0246,
+      "event_to_features_p50_s": 0.0801,
+      "event_to_features_p99_s": 0.2475,
+      "push_p99_s": 0.0715,
+      "stream_cpu": "22.50%",
+      "simulator_cpu": "4.54%"
+    }
+  ]
+}

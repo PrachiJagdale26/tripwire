@@ -1,0 +1,9 @@
+project: tripwire
+provider: local
+registry: ../../../data/registry.db
+online_store:
+  type: redis
+  connection_string: ${FEAST_REDIS}
+offline_store:
+  type: file
+entity_key_serialization_version: 3

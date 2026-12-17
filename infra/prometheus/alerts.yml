@@ -19,3 +19,23 @@ groups:
         labels: {severity: ticket}
         annotations:
           summary: "Topic {{ $labels.topic }} from config.yaml does not exist"
+  - name: streaming
+    rules:
+      - alert: FeatureViewStale
+        expr: time() - max_over_time(tripwire_feature_view_latest_event_ts_seconds{view=~"card_velocity|device_graph"}[10m]) > 30
+        for: 30s
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.view }} features are {{ $value | humanizeDuration }} old: stream processor stalled?"
+      - alert: StreamProcessorNotConsuming
+        expr: sum(rate(tripwire_sim_events_total[1m])) > 0 and sum(rate(tripwire_stream_events_total{topic="transactions"}[1m])) == 0
+        for: 30s
+        labels: {severity: page}
+        annotations:
+          summary: "Simulator is producing but the stream processor consumed nothing for 1m"
+      - alert: ConsumerLagHigh
+        expr: sum by (group) (tripwire_consumer_lag_messages) > 5000
+        for: 1m
+        labels: {severity: ticket}
+        annotations:
+          summary: "{{ $labels.group }} is {{ $value }} messages behind"

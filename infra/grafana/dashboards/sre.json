@@ -8,6 +8,7 @@
   "schemaVersion": 39,
   "version": 1,
   "refresh": "5s",
+  "editable": false,
   "time": {
     "from": "now-15m",
     "to": "now"
@@ -105,13 +106,13 @@
       "type": "row",
       "title": "Platform health",
       "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
         "h": 1
       },
-      "panels": [],
       "id": 1
     },
     {
@@ -120,12 +121,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 1,
-        "w": 12,
-        "h": 4
       },
       "targets": [
         {
@@ -150,6 +145,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -179,6 +175,12 @@
         },
         "overrides": []
       },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 10,
+        "h": 4
+      },
       "id": 2
     },
     {
@@ -187,12 +189,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 12,
-        "y": 1,
-        "w": 6,
-        "h": 4
       },
       "targets": [
         {
@@ -217,6 +213,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -246,6 +243,12 @@
         },
         "overrides": []
       },
+      "gridPos": {
+        "x": 10,
+        "y": 1,
+        "w": 10,
+        "h": 4
+      },
       "id": 3
     },
     {
@@ -254,12 +257,6 @@
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 18,
-        "y": 1,
-        "w": 6,
-        "h": 4
       },
       "targets": [
         {
@@ -284,6 +281,7 @@
       },
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -300,20 +298,33 @@
         },
         "overrides": []
       },
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
       "id": 4
     },
     {
-      "type": "timeseries",
-      "title": "Probe check latency p99",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
+      "type": "row",
+      "title": "Streaming",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 5,
-        "w": 12,
-        "h": 8
+        "w": 24,
+        "h": 1
+      },
+      "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "Throughput (events/s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
       },
       "targets": [
         {
@@ -322,13 +333,32 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, dependency) (rate(tripwire_dependency_check_seconds_bucket[1m])))",
-          "legendFormat": "{{dependency}} p99"
+          "expr": "sum by (kind) (rate(tripwire_sim_events_total[1m]))",
+          "legendFormat": "produced {{kind}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_stream_events_total{topic=\"transactions\",result=\"ok\"}[1m]))",
+          "legendFormat": "stream processed"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_stream_events_total{result=\"dlq\"}[1m]))",
+          "legendFormat": "dead-lettered"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "ops",
+          "custom": {}
         },
         "overrides": []
       },
@@ -338,20 +368,235 @@
           "placement": "bottom"
         }
       },
-      "id": 5
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "id": 6
     },
     {
       "type": "timeseries",
-      "title": "Probe check latency p50",
+      "title": "Consumer lag per group",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (group) (tripwire_consumer_lag_messages)",
+          "legendFormat": "{{group}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
       "gridPos": {
         "x": 12,
-        "y": 5,
+        "y": 6,
         "w": 12,
         "h": 8
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Feature freshness (now \u2212 latest pushed event)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "time() - tripwire_feature_view_latest_event_ts_seconds",
+          "legendFormat": "{{view}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Feast push latency",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, view) (rate(tripwire_feature_push_seconds_bucket[1m])))",
+          "legendFormat": "{{view}} p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, view) (rate(tripwire_feature_push_seconds_bucket[1m])))",
+          "legendFormat": "{{view}} p99"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Event time \u2192 features written",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_stream_event_age_seconds_bucket[1m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_stream_event_age_seconds_bucket[1m])))",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 14,
+        "w": 8,
+        "h": 8
+      },
+      "id": 10
+    },
+    {
+      "type": "row",
+      "title": "Scoring pipeline",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 1
+      },
+      "id": 11
+    },
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "Per-stage scoring latency p50/p95/p99, error-budget burn and degraded-mode rate land here in **Phase 3** (scorer) and **Phase 5** (chaos)."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 3
+      },
+      "id": 12
+    },
+    {
+      "type": "row",
+      "title": "Probe",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 1
+      },
+      "id": 13
+    },
+    {
+      "type": "timeseries",
+      "title": "Probe check latency",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
       },
       "targets": [
         {
@@ -362,11 +607,21 @@
           },
           "expr": "histogram_quantile(0.5, sum by (le, dependency) (rate(tripwire_dependency_check_seconds_bucket[1m])))",
           "legendFormat": "{{dependency}} p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, dependency) (rate(tripwire_dependency_check_seconds_bucket[1m])))",
+          "legendFormat": "{{dependency}} p99"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "custom": {}
         },
         "overrides": []
       },
@@ -376,36 +631,13 @@
           "placement": "bottom"
         }
       },
-      "id": 6
-    },
-    {
-      "type": "row",
-      "title": "Scoring pipeline",
-      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 27,
         "w": 24,
-        "h": 1
+        "h": 7
       },
-      "panels": [],
-      "id": 7
-    },
-    {
-      "type": "text",
-      "title": "",
-      "gridPos": {
-        "x": 0,
-        "y": 14,
-        "w": 24,
-        "h": 3
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "Per-stage latency p50/p95/p99, consumer lag per group, throughput, error-budget burn and degraded-mode rate land here in **Phase 3** (scorer) and **Phase 5** (chaos)."
-      },
-      "id": 8
+      "id": 14
     }
-  ],
-  "editable": false
+  ]
 }

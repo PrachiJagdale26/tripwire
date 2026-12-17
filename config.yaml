@@ -32,3 +32,40 @@ grafana:
 probe:
   interval_s: 5
   metrics_port: 8000
+
+simulator:
+  seed: 42
+  n_cards: 300000            # "hot" population: see PLAN.md decision D11
+  n_merchants: 20000
+  tps: 200                   # live normal traffic; 200–1000 supported
+  api_port: 8001
+  metrics_port: 8000
+  seconds_per_sim_day: 60    # chargeback delays (1–30 days) are compressed by this
+  chargeback:
+    min_days: 1
+    max_days: 30
+    attack_prob: {card_testing: 0.6, account_takeover: 0.95, mule_ring: 0.9, adaptive: 0.7}
+    normal_prob: 0.0003      # friendly fraud / disputes on legit txns: label noise
+
+attacks:                     # defaults for POST /attacks/{type}; the body can override
+  card_testing: {duration_s: 120, rate_per_s: 25, n_cards: 40, n_devices: 3}
+  account_takeover: {duration_s: 180, rate_per_s: 2, n_cards: 12}
+  mule_ring: {duration_s: 180, rate_per_s: 6, n_cards: 60, n_devices: 4}
+  adaptive: {duration_s: 300, rate_per_s: 15, n_cards: 80, n_devices: 6}
+
+stream:
+  metrics_port: 8000
+  batch_size: 500
+  push_interval_ms: 200      # micro-batched Feast pushes (D3)
+  parquet_flush_s: 30
+  ttl_s: {card_txns: 3700, merchant_hll: 4200, device_cards: 86400, card_devices: 2592000}
+
+feast:
+  repo_path: src/tripwire/features
+  data_dir: data             # parquet offline store + registry; /app/data in containers
+
+backfill:
+  history_days: 30
+  history_rate_per_card_day: 1
+  training_hours: 4          # at the live rate, with campaigns injected
+  campaigns_per_hour: {card_testing: 1, account_takeover: 1, mule_ring: 1, adaptive: 1}

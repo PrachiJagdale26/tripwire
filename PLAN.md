@@ -1,6 +1,6 @@
 # Tripwire: repo tree and phase plan
 
-Status: **approved 2026-12-17. Phase 1 complete** (see results/phase1.md).
+Status: **approved 2026-12-17. Phase 2 complete** (see results/phase1.md, results/phase2.md).
 
 ## 1. Decisions to approve first
 
@@ -16,6 +16,8 @@ Status: **approved 2026-12-17. Phase 1 complete** (see results/phase1.md).
 | D8 | Grafana annotations auth | via Grafana API | Basic auth with `GRAFANA_ADMIN_USER/PASSWORD` from `.env` (`.env.example` committed, `.env` git-ignored) | No hardcoded secrets, and no extra token bootstrap service. |
 | D9 | Where numbers come from | "every README number from an actual run" | Every table in the README records the machine it ran on (CPU, RAM, Docker version) and the commit | This cloud container (4 vCPU, 15 GB) is not your laptop. I'll run on it and label it; you can re-run `make loadtest` on your laptop to replace the figures. |
 | D10 | CI | "CI-ready pytest + ruff" | `make check` (ruff + pytest) plus a minimal GitHub Actions workflow | Remove the workflow if you'd rather not have it. |
+
+| D11 | Data scale (added in Phase 2) | 30-day profiles at live TPS | **Hot population**: 300k cardholders; live 200 TPS ≈ 58 txns/card/day; 30-day profile history at 1 txn/card/day (~9M events); training window = 4 h at the live rate | 30 days at 200–1000 TPS is 0.5–2.6 B events. Profile features (amount mean/std, top MCCs, active hours) are rate-independent; velocity features are trained on live-rate data so train and serve match. Approved 2026-12-17. |
 
 No other tools beyond the fixed stack. Pydantic comes with FastAPI; `httpx` is FastAPI's test client; `pyarrow` comes with Feast.
 
@@ -139,7 +141,8 @@ Each phase ends with `make check` green, services running, the acceptance checks
 - **Accept:** same seed gives byte-identical output; sustained target TPS measured; each attack moves its intended feature (e.g. card testing raises `distinct_merchants_1h`); online features readable from Feast; parquet files written; stopping the processor fires the stall alert.
 
 ### Phase 3: Model + scorer
-- First: benchmark Feast online fetch + python-mode ODFVs (D4) and report.
+- First: benchmark Feast online fetch + python-mode ODFVs (D4) and report. (Host spike in Phase 2: p99 1.28 ms.)
+- Carry-overs from Phase 2: age-adjust stale velocity windows (zero a window when `txn_ts − velocity_as_of_ms` exceeds it, same rule offline); guard the Dask offline store against views with no matching entity rows.
 - Point-in-time training set, time splits, LightGBM with amount weights, class weights, monotone velocity constraints; threshold search under capacity; registry.
 - Scorer: fetch → ODFV → predict → policy → SHAP top-3 → `decisions` + Postgres; per-stage histograms; `scripts/loadtest.py`.
 - **Accept:** registry folder complete; monotonicity unit-tested; every decision row has version, thresholds and timestamps; load test p50/p95/p99 per stage recorded at 200/500/1000 TPS.
