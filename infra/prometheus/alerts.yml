@@ -1,0 +1,21 @@
+groups:
+  - name: platform
+    rules:
+      - alert: DependencyDown
+        expr: tripwire_dependency_up == 0
+        for: 30s
+        labels: {severity: page}
+        annotations:
+          summary: "{{ $labels.dependency }} failed the health probe for 30s"
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 30s
+        labels: {severity: page}
+        annotations:
+          summary: "Prometheus cannot scrape {{ $labels.job }}"
+      - alert: KafkaTopicMissing
+        expr: tripwire_kafka_topic_present == 0
+        for: 30s
+        labels: {severity: ticket}
+        annotations:
+          summary: "Topic {{ $labels.topic }} from config.yaml does not exist"
