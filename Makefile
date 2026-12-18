@@ -76,8 +76,9 @@ embeddings: ## Phase 6: train the GRU on the host (torch CPU), write offline row
 	  python -m tripwire.embeddings.train $(if $(EPOCHS),--epochs $(EPOCHS),)
 	$(COMPOSE) up -d embedding-pusher
 
-retrain: ## Ask the retrainer to retrain now (skips the drift + label wait)
-	curl -s -XPOST localhost:8003/retrain; echo
+retrain: ## Ask the retrainer to retrain now (skips the drift + label wait) [UNTIL=ISO end of live window]
+	curl -s -XPOST localhost:8003/retrain -H 'content-type: application/json' \
+	  -d '{"live_until": $(if $(UNTIL),"$(UNTIL)",null)}'; echo
 
 replay: ## Backtest: make replay FROM=2026-12-18T06:00:00Z [MINUTES=10] [MODEL=m...]
 	$(COMPOSE) run --rm --no-deps -v ./models:/app/models init \

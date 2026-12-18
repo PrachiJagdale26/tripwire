@@ -13,6 +13,7 @@ queries or Prometheus:
 | `phase6-hits.txt`, `phase6-ranking.txt` | `scripts/phase6_hits.sql`, `scripts/phase6_ranking.sql` on the live A/B decisions |
 | `phase6-ml-dashboard.png` | ML dashboard during the live A/B (new "Card sequence model" row) |
 | `phase6-integration.log` | `make test-integration` |
+| `phase6-retrain-attacks.log`, `phase6-retrain-shadow-truth.txt` | retraining the champion on the corrected features (last section) |
 
 ## Verdict
 
@@ -219,8 +220,8 @@ job running on the same 4 CPUs at 13:42 pushed the sequence scorer's p99 to 46.2
      0 % of level-4 attack txns and **3.04 %** of normal txns read `is_new_device = 1` offline.
    * **Result.** On the same level-3 txns the corrected baseline caught **73.8 %** vs 53.3 %,
      and flagged **0.007 %** of normal txns vs 0.051 % (pairs B and C, same training data).
-   * **Not yet acted on.** The champion `m20261218-124313` was trained on the polluted feature;
-     the next retrain fixes it.
+   * **Acted on.** The champion was retrained on the corrected feature and promoted (last
+     section).
 2. **The attacker took too long to reach level 4 to measure it.** In Phase 5 it never got past
    level 3 in 100 minutes. New simulator options: `start_level` and `hold` on
    `POST /attacks/adaptive`.
@@ -251,11 +252,55 @@ job running on the same 4 CPUs at 13:42 pushed the sequence scorer's p99 to 46.2
 
 ## What's left
 
-* Retrain the champion on the corrected `card_device` feature (item 1). The retrainer does it on
-  the next drift, or `make train PROMOTE=1`.
 * The 1 s visibility assumed for backfill embedding rows is between the measured p50 (0.65 s)
   and p99 (1.47 s). Only sequence models use these rows, and none serves.
 * The stream processor and the pusher log a Feast registry refresh on every push (Phase 2
   behaviour, now in two services). The log noise and its cost per push are not measured yet.
 * Phase 4 label and cohort numbers still need re-measuring on clean data before the Phase 7
   README (from Phase 5).
+
+## Retraining the champion on the corrected features (15:06–15:51)
+
+The container restarted at about 15:05 and the stack was down for roughly 35 minutes. The
+retrainer's usual window, the last 60 minutes of live traffic, would have been mostly downtime,
+and the labelled level-3 and level-4 campaigns of 13:39–13:57 had fallen out of it. New option:
+`POST /retrain {"live_until": ...}` (`make retrain UNTIL=...`) ends the live window at a chosen
+time. Training, shadow and the promotion decision stay with the retrainer.
+
+* **Trained.** `make retrain UNTIL=2026-12-18T14:00:00Z`. Challenger `m20261218-151544`: backfill
+  plus live 13:00–14:00 (82,105 rows, 10,016 labelled fraud), corrected `card_device`, no sequence
+  features. Trained in under 2 minutes. Test split: AP 0.9986 against ground truth.
+* **Shadow, 15:15:50–15:50:47.** Fresh attacks launched as it entered shadow (so the judged
+  window held fraud): adaptive level 3 and level 4, each held for 8 minutes, and 2 minutes of
+  card testing.
+* **Judged on labels, promoted at 15:50:47.** Net value **+$19,881** ($65,223 vs $45,342) on
+  59,365 txns with 6,444 labelled frauds. Labelled fraud caught: 3,249 vs 2,354.
+
+By ground truth, over the whole shadow period (`phase6-retrain-shadow-truth.txt`):
+
+| | Previous champion `m20261218-124313` | New champion `m20261218-151544` |
+|---|---|---|
+| Adaptive level 3 (6,480 txns), caught | 49.9 % | **84.3 %** |
+| Adaptive level 4 (6,507 txns), caught | 0 % | **0 %** |
+| Card testing (1,847 txns), caught | 100 % | 99.9 % |
+| Normal txns blocked (of 405,253) | 14 | 41 |
+
+The labels counted 1,536 vs 1,053 "legit blocked". Most of those were fraud whose label had not
+arrived yet. By ground truth the cost was 27 more good txns blocked in 35 minutes.
+
+**Level 4 is out of reach even for a model trained on it.** The new champion trained on the
+13:48–13:56 level-4 campaign and scores fresh level-4 txns far above normal ones: median 0.81,
+against 0.008 for normal. But at its review threshold (0.948) it catches none, and lowering the
+threshold costs more than it gains:
+
+| Score threshold | Level 4 caught | Normal txns above the threshold |
+|---|---|---|
+| 0.9 | 18.4 % | 0.33 % (≈2,300 an hour at 200 TPS) |
+| 0.8 | 52.8 % | 0.95 % |
+| 0.5 | 75.8 % | 2.44 % |
+
+The review budget is 300 an hour. A level-4 txn is a small online purchase on the cardholder's
+own device, at a merchant they have not used before: about what 3 % of normal traffic looks
+like. Every level still sends from the attacker's own IP and location, but the model has no IP
+or location feature: that is the signal left to add.
+

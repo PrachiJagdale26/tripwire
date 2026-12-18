@@ -1,0 +1,16 @@
+15:14:00 waiting_for_labels None
+15:14:10 training None
+15:14:20 training None
+15:14:30 training None
+15:14:40 training None
+15:14:50 training None
+15:15:00 training None
+15:15:10 training None
+15:15:20 training None
+15:15:30 training None
+15:15:40 training None
+15:15:50 shadow m20261218-151544
+{"campaign_id":"adaptive-0001","attack_type":"adaptive","active":true,"sent":0,"params":{"duration_s":480.0,"rate_per_s":15.0,"n_cards":80,"n_devices":6},"remaining_s":479.706,"adaptive":{"level":3,"name":"low_and_slow","victim_cards":80}}
+{"campaign_id":"adaptive-0002","attack_type":"adaptive","active":true,"sent":1,"params":{"duration_s":480.0,"rate_per_s":15.0,"n_cards":80,"n_devices":6},"remaining_s":479.683,"adaptive":{"level":4,"name":"spoofed_device","victim_cards":2000}}
+{"campaign_id":"card_testing-0003","attack_type":"card_testing","active":true,"sent":18,"params":{"duration_s":120.0,"rate_per_s":25.0,"n_cards":40,"n_devices":3},"remaining_s":119.495}
+15:15:51 attacks launched

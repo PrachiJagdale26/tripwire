@@ -66,7 +66,7 @@ make loadtest             # scoring latency per stage at 200/500/1000 TPS
 ```
 
 ```bash
-make retrain              # force a retrain now (normally triggered by drift)
+make retrain              # force a retrain now (normally triggered by drift); UNTIL=2026-12-18T14:00:00Z ends the live window there
 ```
 
 ```bash

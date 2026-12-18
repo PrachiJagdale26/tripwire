@@ -1,0 +1,8 @@
+              who               | count  | champ_caught | chall_caught | champ_blocked | chall_blocked 
+--------------------------------+--------+--------------+--------------+---------------+---------------
+ adaptive adaptive-0001         |   6480 |       0.4986 |       0.8429 |          2010 |          5255
+ adaptive adaptive-0002         |   6507 |       0.0000 |       0.0000 |             0 |             0
+ card_testing card_testing-0003 |   1847 |       1.0000 |       0.9989 |          1847 |          1788
+ normal                         | 405253 |       0.0000 |       0.0001 |            14 |            41
+(4 rows)
+

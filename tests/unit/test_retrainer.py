@@ -91,3 +91,23 @@ class _Null:
 
     def __exit__(self, *a):
         return False
+
+
+def test_forced_retrain_can_end_the_live_window_early(r, monkeypatch):
+    seen = []
+
+    class Done:
+        returncode, stderr = 0, ""
+        stdout = '{"version": "m-new", "data": {}, "test": {}}'
+
+    monkeypatch.setattr(rt.subprocess, "run", lambda cmd, **k: seen.append(cmd) or Done())
+    monkeypatch.setattr(rt.registry, "load_role", lambda *a: None)
+    from fastapi.testclient import TestClient
+
+    client = TestClient(rt.create_app(r))
+    assert client.post("/retrain", json={"live_until": "2026-12-18T14:00:00Z"}).json()["started"]
+    advance(r, 1)
+    advance(r, 1)
+    assert r.state == "shadow" and r.challenger == "m-new"
+    assert seen[0][-2:] == ["--live-until", "2026-12-18T14:00:00Z"]
+    assert r.live_until is None  # one retrain only

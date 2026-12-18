@@ -37,6 +37,7 @@ import psycopg
 import uvicorn
 from fastapi import FastAPI
 from prometheus_client import Gauge, start_http_server
+from pydantic import BaseModel
 
 from tripwire.common.config import Config, get_config
 from tripwire.common.grafana import annotate
@@ -106,6 +107,9 @@ class Retrainer:
         self.challenger: str | None = None
         self.last: dict[str, Any] = {}
         self.forced = threading.Event()
+        # A forced retrain may end its live window earlier than now, e.g. after downtime,
+        # when the last hour holds little traffic and no matured labels (results/phase6.md).
+        self.live_until: str | None = None
         self._set("idle")
 
     # ---- plumbing --------------------------------------------------------------------
@@ -154,6 +158,8 @@ class Retrainer:
     def train(self) -> str | None:
         cmd = [sys.executable, "-m", "tripwire.training.train", "--role", "challenger",
                "--live-minutes", str(self.rc.live_minutes)]  # fmt: skip
+        if self.live_until:
+            cmd += ["--live-until", self.live_until]
         champ = registry.load_role(self.root, "champion")
         if champ is not None and champ.gru is not None:
             cmd.append("--embeddings")  # keep the champion's feature set
@@ -225,6 +231,7 @@ class Retrainer:
                 self.forced.clear()
                 self._set("training")
                 self.challenger = self.train()
+                self.live_until = None
                 self._set("shadow" if self.challenger else "cooldown")
         elif self.state == "shadow":
             if time.time() - self.since >= self.rc.shadow_min_s:
@@ -241,6 +248,10 @@ class Retrainer:
             time.sleep(10)
 
 
+class RetrainBody(BaseModel):
+    live_until: str | None = None  # ISO time: end of the live training window (default now)
+
+
 def create_app(r: Retrainer) -> FastAPI:
     app = FastAPI(title="Tripwire retrainer")
 
@@ -255,13 +266,14 @@ def create_app(r: Retrainer) -> FastAPI:
         }
 
     @app.post("/retrain")
-    def retrain() -> dict[str, Any]:
+    def retrain(body: RetrainBody | None = None) -> dict[str, Any]:
         if r.state not in ("idle", "waiting_for_labels", "cooldown"):
             return {"started": False, "state": r.state}
         if r.state == "cooldown":
             r._set("idle")
+        r.live_until = body.live_until if body else None
         r.forced.set()
-        return {"started": True}
+        return {"started": True, "live_until": r.live_until}
 
     return app
 
