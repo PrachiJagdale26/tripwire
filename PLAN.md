@@ -18,6 +18,7 @@ Status: **approved 2026-12-17. Phase 5 complete** (see results/phase1.md – pha
 | D10 | CI | "CI-ready pytest + ruff" | `make check` (ruff + pytest) plus a minimal GitHub Actions workflow | Remove the workflow if you'd rather not have it. |
 
 | D11 | Data scale (added in Phase 2) | 30-day profiles at live TPS | **Hot population**: 300k cardholders; live 200 TPS ≈ 58 txns/card/day; 30-day profile history at 1 txn/card/day (~9M events); training window = 4 h at the live rate | 30 days at 200–1000 TPS is 0.5–2.6 B events. Profile features (amount mean/std, top MCCs, active hours) are rate-independent; velocity features are trained on live-rate data so train and serve match. Approved 2026-12-17. |
+| D12 | Offline point-in-time join (added in Phase 5) | Feast offline store (file) | Feature definitions, TTLs, sources and the on-demand transformation stay in Feast; training and replay join with `pandas.merge_asof` over the same parquet (`features/offline_join.py`) | Feast's Dask join grows with (rows per key)², so a retrain with an attack in its window was OOM-killed at 12.1 GB. Same results on 12,000 real txns (19/19 features identical), 1.9 GB peak on the hour that OOM'd. Approved 2026-12-18. |
 
 No other tools beyond the fixed stack. Pydantic comes with FastAPI; `httpx` is FastAPI's test client; `pyarrow` comes with Feast.
 

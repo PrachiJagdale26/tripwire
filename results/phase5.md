@@ -22,8 +22,8 @@ Postgres queries, Prometheus and these run logs:
 | A retrained model recovers the catch rate | Challenger `m20261218-104826`, trained on backfill plus the last hour (3,093 live positives), caught **98.1 %** (32,668 of 33,284) in shadow, against 5.8 % for the champion. It flagged 10 of 598,653 normal txns. Promoted at 11:23:28 on labels alone (+$32,604 net value). Live catch rate after promotion: 97.1–99.2 % until the attacker moved again |
 | Replay writes backtest rows | 129,823 `backtest` rows per run. The champion agrees with its own live decisions on **99.99 %**; the challenger, replayed on the same window, catches 8,951 of 9,058 adaptive txns |
 | Under chaos, p99 stays inside the 50 ms SLA and the degraded rate is visible | Redis +80 ms: p99 **7.3 ms**, 100 % degraded (`breaker_open`). Stream processor paused: p99 **43.6 ms**, 88.8 % degraded (`stale_features`). Both visible in the SRE "Degraded modes" row and on `tripwire_degraded_decisions_total{reason}` |
-| `make check` | pass: ruff + 80 unit tests |
-| `make test-integration` | **41/41** pass in 8 m 42 s (Phases 1–5). Four failed on the first run; see item 8 under "What broke" |
+| `make check` | pass: ruff + 81 unit tests |
+| `make test-integration` | **41/41** pass (Phases 1–5): 8 m 42 s with the Feast join, 7 m 29 s after switching to our own join (D12). Four failed on the first run; see item 8 under "What broke" |
 
 ## The arms race (clean run, 10:29–12:08)
 
@@ -176,16 +176,26 @@ Window 10:35–10:45 (attacker at level 2, 129,823 txns):
    training edges and saved as `models/<version>/drift_baseline.json`, so a restart keeps it.
    `hour_deviation` is no longer monitored. Attack-free PSI is now ≤ 0.005 on every feature.
    Drift now means "traffic changed since this model went live".
-4. **Retraining OOM-killed (12.1 GB at 09:38; again at 12:07).** It happened after the chaos runs: Feast's file (Dask)
-   offline store merges each entity row with every feature row of its key inside the TTL. The
-   six card-testing devices had ~3,700 rows each in the window, so their merge alone is 88.6 M
-   rows (Σ n² over keys). Memory grows with the square of rows per key, and attacks concentrate
-   rows on few keys. Workaround for this run: the arms race was launched once the 60-minute live
-   window no longer held the chaos attack. `retrain_failed` now records the return code (−9 for
-   the OOM killer). The second kill (12:07, round two of the arms race) had the same cause: the
-   integration tests launched card testing into the live window while the retrainer was
-   training. **Not fixed; needs a decision** (see "What's left"). Until then, retraining fails on
-   any live hour that contains a concentrated attack, which is exactly when it is most needed.
+4. **Retraining OOM-killed (12.1 GB at 09:38; again at 12:07).** Feast's file (Dask)
+   offline store merges each entity row with every feature row of its key inside the TTL,
+   then filters. The six card-testing devices from the chaos runs had ~3,700 rows each in the
+   window, so their merge alone was 88.6 M rows (Σ n² over keys). Memory grows with the square
+   of rows per key, and attacks concentrate rows on few keys. The second kill (round two of
+   the arms race) had the same cause: the integration tests had launched card testing into the
+   live window. **Fix (D12): our own point-in-time join** (`features/offline_join.py`). It uses
+   `pandas.merge_asof` with Feast's rule (newest row with timestamp in [entity time − TTL,
+   entity time], both inclusive) and takes views, keys, TTLs, paths and the on-demand
+   transformation from the Feast registry. Measured:
+
+   | Check | Feast (Dask) | Own join |
+   |---|---|---|
+   | 12,000 real txns from 02:00, 07:00 and 11:00 (`scripts/compare_offline_join.py`) | 127.9 s | 10.5 s; **all 19 features identical, nulls included** |
+   | every txn of 09:00–10:00 (752,379, hot chaos devices included) | OOM-killed at 12.1 GB | 13.7 s, 1.89 GB peak RSS |
+   | forced retrain at 12:41, card testing (25/s for 5 min) in the live hour | — | live join 9.3 s, retrain 89.2 s, retrainer ≤ 1.8 GB |
+
+   Feast still defines the features and serves them online; only the offline join changed.
+   Unlike Feast, the join never drops entity rows that share a key and millisecond.
+   `retrain_failed` now also records the process return code (−9 means the OOM killer).
 5. **Breaker tripped on cold start.** The first budgeted fetches after start paid connection and
    registry setup, missed the 25 ms budget, and sent about 6k decisions to the rules. Fix: one
    unbudgeted warm-up fetch before consuming.
@@ -210,16 +220,12 @@ Window 10:35–10:45 (attacker at level 2, 129,823 txns):
    - A Decimal/float comparison in the new arms-race test.
 ## What's left
 
-- **Offline join scaling (decision needed).** Feast's file offline store cannot join a live
-  window that contains a concentrated attack without risking OOM. Options:
-  1. Feast's DuckDB offline store: a SQL ASOF join, still Feast, but a new dependency.
-  2. A `merge_asof` join in our code that copies Feast's TTL semantics: no new tool, but it
-     re-implements part of Feast, including the on-demand views.
 - Re-measure Phase 4's cohort and label numbers on collision-free data.
 - The adaptive attacker reacts to its catch rate since its last move, so round two started 22
   minutes after promotion. A sliding window of recent outcomes would make the demo's second
   round prompt.
-- Round two of the arms race (level 3) was detected but not retrained, because of the OOM above.
+- Round two of the arms race (level 3) was detected but not retrained, because of the OOM
+  above. With the new join it is worth re-running end to end in the Phase 7 demo.
 - Campaign ids (`card_testing-0001`, …) also restart from 1 with the simulator, so they are
   unique only within one simulator run. Txn ids are now unique.
 - The decision log still drops a conflicting row silently. A counter for conflicts would have

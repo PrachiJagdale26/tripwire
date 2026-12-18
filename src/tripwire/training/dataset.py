@@ -22,10 +22,10 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
-from feast import FeatureStore
 
 from tripwire.common.config import Config
 from tripwire.common.feast_store import get_store
+from tripwire.features.offline_join import point_in_time_join
 from tripwire.model.features import FEAST_FEATURES, build_vector
 
 log = logging.getLogger(__name__)
@@ -81,11 +81,12 @@ def load_labels(data: Path, cutoff_ms: int) -> tuple[pd.DataFrame, pd.DataFrame]
 
 
 def historical_features(cfg: Config, ent: pd.DataFrame) -> pd.DataFrame:
-    """Feast point-in-time join, one call per `join_chunk_hours` of entity time.
+    """Point-in-time features for entity rows, one call per `join_chunk_hours`.
 
-    The file (Dask) offline store merges every entity row with all of that key's feature
-    rows before filtering. Feast trims source rows to [chunk start - TTL, chunk end],
-    so time chunks keep each merge small: one 6-hour call needs >13 GB, hourly ~2 GB.
+    Uses `point_in_time_join` (merge_asof over the parquet offline store, Feast's rules
+    and definitions) instead of Feast's Dask join, whose memory grew with the square of
+    rows per key and OOM-killed retraining during attacks (results/phase5.md). Chunks
+    bound how much of each source is read at once.
     """
     store = get_store(cfg)
     step = pd.Timedelta(hours=cfg.training.join_chunk_hours)
@@ -95,28 +96,9 @@ def historical_features(cfg: Config, ent: pd.DataFrame) -> pd.DataFrame:
     while t <= hi:
         part = ent[(ent["event_timestamp"] >= t) & (ent["event_timestamp"] < t + step)]
         if len(part):
-            out.append(_join(store, part))
+            out.append(point_in_time_join(store, part, FEAST_FEATURES))
         t += step
     return pd.concat(out, ignore_index=True).sort_values("row").reset_index(drop=True)
-
-
-def _join(store: FeatureStore, part: pd.DataFrame, depth: int = 0) -> pd.DataFrame:
-    """One Feast call. Dask can fail to compute partition divisions when a partition's
-    joined timestamps are all null (rows past a view's TTL); halve and retry."""
-    s = time.perf_counter()
-    try:
-        df = store.get_historical_features(part, features=FEAST_FEATURES).to_df()
-    except NotImplementedError:
-        if depth >= 3 or len(part) < 2:
-            raise
-        log.warning("Feast/Dask join failed on %d rows; retrying in halves", len(part))
-        mid = len(part) // 2
-        part = part.sort_values("event_timestamp")
-        return pd.concat(
-            [_join(store, part.iloc[:mid], depth + 1), _join(store, part.iloc[mid:], depth + 1)]
-        )
-    log.info("joined %d rows in %.1fs", len(part), time.perf_counter() - s)
-    return df
 
 
 def load_analyst_labels(cfg: Config, cutoff_ms: int) -> pd.DataFrame:
@@ -201,8 +183,7 @@ def build(
     t1 = time.perf_counter()
     feats = historical_features(cfg, ent)
     join_s = time.perf_counter() - t1
-    # Feast dedupes entity rows on (keys, timestamp): two txns on one card+device in the
-    # same millisecond collapse to one. Drop those few rows rather than guess.
+    # The join keeps every entity row; this guards the row alignment below.
     dropped = len(tx) - len(feats)
     if dropped < 0 or dropped > max(10, 1e-4 * len(tx)) or feats["row"].duplicated().any():
         raise RuntimeError(f"Feast returned {len(feats)} rows for {len(tx)} entity rows")
@@ -219,7 +200,7 @@ def build(
         "rows_dropped_same_ms_collision": dropped,
         "positives": int(tx["label"].sum()),
         "negative_sample_rate": rate,
-        "feast_join_s": round(join_s, 1),
+        "join_s": round(join_s, 1),
         "build_s": round(time.perf_counter() - t0, 1),
     }
     log.info("dataset: %s", stats)

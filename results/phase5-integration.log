@@ -9,7 +9,7 @@ rootdir: /home/user/tripwire
 configfile: pyproject.toml
 testpaths: tests
 plugins: typeguard-4.7.0, anyio-4.16.0
-collecting ... collected 121 items / 80 deselected / 41 selected
+collecting ... collected 122 items / 81 deselected / 41 selected
 
 tests/integration/test_phase2.py::test_stream_keeps_up_with_simulator PASSED [  2%]
 tests/integration/test_phase2.py::test_parquet_landing PASSED            [  4%]
@@ -59,4 +59,4 @@ tests/integration/test_stack.py::test_grafana_provisioned_and_annotations_round_
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-=========== 41 passed, 80 deselected, 1 warning in 522.38s (0:08:42) ===========
+=========== 41 passed, 81 deselected, 1 warning in 449.42s (0:07:29) ===========

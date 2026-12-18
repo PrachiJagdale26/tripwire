@@ -1,6 +1,6 @@
 """The model's feature vector, built the same way for training and for serving.
 
-Both paths fetch the same Feast features (training: get_historical_features at txn - 1 ms;
+Both paths fetch the same Feast features (training: point-in-time join at txn - 1 ms;
 serving: get_online_features), then call `build_vector` on the result. That single
 function is where train/serve skew would otherwise creep in:
 

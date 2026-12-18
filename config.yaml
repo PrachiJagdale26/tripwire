@@ -84,7 +84,7 @@ training:
   test_hours: 1
   negative_sample_rate: 0.1  # label-negative rows kept (weight 1/rate), all positives kept: the
                              # Feast file-store join costs ~270 s per 300k rows (results/phase3.md)
-  join_chunk_hours: 1         # Feast point-in-time join in hourly chunks (memory: results/phase3.md)
+  join_chunk_hours: 1         # point-in-time join in hourly chunks (features/offline_join.py)
   params: {num_leaves: 31, learning_rate: 0.05, num_boost_round: 400, min_data_in_leaf: 50,
            feature_fraction: 0.9, bagging_fraction: 0.8, bagging_freq: 1, early_stopping_rounds: 40}
 
