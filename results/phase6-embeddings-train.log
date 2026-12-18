@@ -1,0 +1,8 @@
+2026-12-18 13:13:43,657 INFO tripwire.stream.sinks compacted before reading: {'card_device': 45, 'card_velocity': 45, 'chargebacks': 45, 'device_graph': 45, 'transactions': 45}
+2026-12-18 13:14:02,772 INFO tripwire.embeddings 150000 sequences, 5683870 txns, built in 35.6s
+2026-12-18 13:14:34,858 INFO tripwire.embeddings epoch 1: validation loss 3.5554 (nats per txn, both heads)
+2026-12-18 13:15:00,851 INFO tripwire.embeddings epoch 2: validation loss 3.2140 (nats per txn, both heads)
+2026-12-18 13:15:25,323 INFO tripwire.embeddings epoch 3: validation loss 3.1285 (nats per txn, both heads)
+2026-12-18 13:15:48,580 INFO tripwire.embeddings epoch 4: validation loss 3.0945 (nats per txn, both heads)
+2026-12-18 13:16:03,879 INFO tripwire.stream.sinks compacted before reading: {'card_device': 5, 'card_velocity': 5, 'chargebacks': 5, 'device_graph': 5, 'transactions': 5}
+2026-12-18 13:18:58,547 INFO tripwire.embeddings embedding model e20261218-131548: {"trained_until_ms": 1797561460454, "sequences": 150000, "txns": 5683870, "max_len": 64, "epochs": 4, "val_loss_per_epoch": [3.5554, 3.214, 3.1285, 3.0945], "val_loss_frequency_baseline": 4.2663, "train_seconds": 141.4, "visibility_lag_ms": 1000, "offline_rows": 11223610, "offline_seconds": 138.4, "seeded_cards": 300000, "seeded_until_ms": 1797599752533, "seed_seconds": 51.5}

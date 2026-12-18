@@ -1,0 +1,123 @@
+2026-12-18 13:34:12,202 INFO tripwire.stream.sinks compacted before reading: {'card_device': 6, 'card_embedding': 6, 'card_velocity': 6, 'chargebacks': 4, 'device_graph': 6, 'transactions': 6}
+2026-12-18 13:34:12,731 INFO tripwire.train dataset from cache dataset-1797547060454-1797568660454-0.1-36-e20261218-131548.parquet
+2026-12-18 13:34:14,643 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:14,643 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:14,643 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:14,644 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:14,847 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:14,851 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:14,877 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:17,145 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:22,615 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:23,180 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:36,403 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:34:38,775 INFO tripwire.features.offline_join joined 112754 rows in 24.1s (merge_asof)
+2026-12-18 13:34:39,059 INFO tripwire.training.dataset dataset: {'txns_in_window': 774726, 'positives_in_window': 39015, 'labels_pending_at_cutoff': 0, 'unlabelled_too_young_dropped': 0, 'rows': 112754, 'rows_dropped_same_ms_collision': 0, 'positives': 39015, 'negative_sample_rate': 0.1, 'join_s': 24.8, 'build_s': 26.0}
+[LightGBM] [Warning] Met categorical feature which contains sparse values. Consider renumbering to consecutive integers started from zero
+2026-12-18 13:36:44,757 INFO tripwire.train registered m20261218-133644: {"rows": 82981, "hours": 1.0, "ap_vs_chargebacks": 0.7982, "ap_vs_ground_truth": 0.9966, "net_value_usd_per_hour": 1176557.38, "reviews_per_hour": 158.0, "blocks_per_hour": 14211.0, "normal_blocked_rate": 0.00018, "normal_reviewed_rate": 9.7e-05, "per_attack": {"account_takeover": {"txns": 319, "blocked": 0.9812, "blocked_or_reviewed": 0.9843, "labelled_by_chargeback": 0.9687}, "adaptive": {"txns": 8971, "blocked": 0.9913, "blocked_or_reviewed": 0.9934, "labelled_by_chargeback": 0.699}, "card_testing": {"txns": 2940, "blocked": 0.9592, "blocked_or_reviewed": 0.982, "labelled_by_chargeback": 0.602}, "mule_ring": {"txns": 2058, "blocked": 0.9985, "blocked_or_reviewed": 0.999, "labelled_by_chargeback": 0.9223}}}
+{
+  "version": "m20261218-133644",
+  "thresholds": {
+    "review": 0.9395073599856848,
+    "block": 0.9542563686484928,
+    "chosen_on": "val",
+    "review_capacity_per_hour": 300.0,
+    "val_net_value_usd": 889305.04,
+    "val_reviews_per_hour": 247.0
+  },
+  "test": {
+    "rows": 82981,
+    "hours": 1.0,
+    "ap_vs_chargebacks": 0.7982,
+    "ap_vs_ground_truth": 0.9966,
+    "net_value_usd_per_hour": 1176557.38,
+    "reviews_per_hour": 158.0,
+    "blocks_per_hour": 14211.0,
+    "normal_blocked_rate": 0.00018,
+    "normal_reviewed_rate": 9.7e-05,
+    "per_attack": {
+      "account_takeover": {
+        "txns": 319,
+        "blocked": 0.9812,
+        "blocked_or_reviewed": 0.9843,
+        "labelled_by_chargeback": 0.9687
+      },
+      "adaptive": {
+        "txns": 8971,
+        "blocked": 0.9913,
+        "blocked_or_reviewed": 0.9934,
+        "labelled_by_chargeback": 0.699
+      },
+      "card_testing": {
+        "txns": 2940,
+        "blocked": 0.9592,
+        "blocked_or_reviewed": 0.982,
+        "labelled_by_chargeback": 0.602
+      },
+      "mule_ring": {
+        "txns": 2058,
+        "blocked": 0.9985,
+        "blocked_or_reviewed": 0.999,
+        "labelled_by_chargeback": 0.9223
+      }
+    }
+  },
+  "data": {
+    "window_start_ms": 1797547060454,
+    "window_end_ms": 1797568660454,
+    "label_cutoff_ms": 1797600852203,
+    "label_source": "chargebacks arrived by label_cutoff (attack + dispute); live window: + analyst verdicts, unlabelled only if matured",
+    "point_in_time": "features joined at event_ts - 1 ms",
+    "splits_ms": {
+      "train": [
+        1797547060462,
+        1797595199923
+      ],
+      "val": [
+        1797561460525,
+        1797565060412
+      ],
+      "test": [
+        1797565060456,
+        1797568660394
+      ]
+    },
+    "split_rows": {
+      "train": 440570,
+      "val": 81033,
+      "test": 82981
+    },
+    "split_positives": {
+      "train": 77551,
+      "val": 8684,
+      "test": 10466
+    },
+    "txns_in_window": 4402467,
+    "positives_in_window": 57686,
+    "labels_pending_at_cutoff": 0,
+    "unlabelled_too_young_dropped": 0,
+    "rows": 491830,
+    "rows_dropped_same_ms_collision": 0,
+    "positives": 57686,
+    "negative_sample_rate": 0.1,
+    "join_s": 55.8,
+    "build_s": 59.2,
+    "cached": true,
+    "live": {
+      "txns_in_window": 774726,
+      "positives_in_window": 39015,
+      "labels_pending_at_cutoff": 0,
+      "unlabelled_too_young_dropped": 0,
+      "rows": 112754,
+      "rows_dropped_same_ms_collision": 0,
+      "positives": 39015,
+      "negative_sample_rate": 0.1,
+      "join_s": 24.8,
+      "build_s": 26.0
+    },
+    "live_window_ms": [
+      1797591600000,
+      1797595200000
+    ]
+  }
+}

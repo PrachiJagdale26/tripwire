@@ -23,10 +23,19 @@ def shap_values(booster: lgb.Booster, x: pd.DataFrame, num_threads: int = 0) -> 
 
 
 def top_reasons(contrib: np.ndarray, x: pd.DataFrame, k: int = 3) -> list[list[dict[str, Any]]]:
-    """The k features pushing each score up the most (positive contributions only)."""
+    """The k features pushing each score up the most (positive contributions only).
+
+    The 16 embedding columns mean nothing one by one, so they are reported as one
+    reason, `card_sequence` (the sum of their contributions; SHAP values add up)."""
     names = list(x.columns)
-    vals = x.to_numpy()
+    vals = x.to_numpy(dtype="float64")
     feat = contrib[:, :-1]
+    emb = [j for j, n in enumerate(names) if n.startswith("emb_")]
+    if emb:
+        keep = [j for j in range(len(names)) if j not in set(emb)]
+        feat = np.column_stack([feat[:, keep], feat[:, emb].sum(axis=1)])
+        vals = np.column_stack([vals[:, keep], np.full(len(vals), np.nan)])
+        names = [names[j] for j in keep] + ["card_sequence"]
     idx = np.argsort(-feat, axis=1)[:, :k]
     out = []
     for i, row in enumerate(idx):
@@ -34,7 +43,7 @@ def top_reasons(contrib: np.ndarray, x: pd.DataFrame, k: int = 3) -> list[list[d
             [
                 {
                     "feature": names[j],
-                    "value": None if pd.isna(vals[i, j]) else round(float(vals[i, j]), 4),
+                    "value": None if np.isnan(vals[i, j]) else round(float(vals[i, j]), 4),
                     "shap": round(float(feat[i, j]), 4),
                 }
                 for j in row

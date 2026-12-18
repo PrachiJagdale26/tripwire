@@ -73,7 +73,13 @@ class Simulator:
         TARGET_TPS.set(self.tps)
 
     # ---- control (called from API threads) ------------------------------------------
-    def launch(self, attack_type: str, overrides: dict[str, Any] | None = None) -> Campaign:
+    def launch(
+        self,
+        attack_type: str,
+        overrides: dict[str, Any] | None = None,
+        start_level: int = 0,
+        hold: bool = False,
+    ) -> Campaign:
         if attack_type not in ATTACK_TYPES:
             raise ValueError(f"unknown attack type {attack_type!r}")
         params = self.cfg.attacks.get(attack_type, AttackParams()).model_copy(
@@ -83,6 +89,9 @@ class Simulator:
         camp = Campaign(
             attack_type, params, int(time.time() * 1000), self.pop, np.random.default_rng(seed)
         )
+        if camp.policy is not None:
+            camp.policy.level, camp.policy.hold = start_level, hold
+            ADAPT_LEVEL.set(start_level)  # otherwise only set when the attacker climbs
         with self.lock:
             self.campaigns[camp.campaign_id] = camp
         log.info("launched %s %s", camp.campaign_id, params.model_dump())

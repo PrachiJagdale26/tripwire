@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from tripwire.common.config import get_config
 from tripwire.common.log import setup_logging
-from tripwire.simulator.attacks import ATTACK_TYPES
+from tripwire.simulator.attacks import ATTACK_TYPES, LADDER
 from tripwire.simulator.engine import Simulator
 
 
@@ -22,6 +22,9 @@ class LaunchBody(BaseModel):
     rate_per_s: float | None = None
     n_cards: int | None = None
     n_devices: int | None = None
+    # adaptive only: start at this evasion level (0-4); hold = never climb from it
+    start_level: int | None = None
+    hold: bool | None = None
 
 
 class TrafficBody(BaseModel):
@@ -43,7 +46,12 @@ def create_app(sim: Simulator) -> FastAPI:
         if attack_type not in ATTACK_TYPES:
             raise HTTPException(404, f"unknown attack type; choose one of {ATTACK_TYPES}")
         overrides = body.model_dump(exclude_none=True) if body else {}
-        return sim.launch(attack_type, overrides).summary(now_ms())
+        level, hold = overrides.pop("start_level", 0), overrides.pop("hold", False)
+        if attack_type != "adaptive" and (level or hold):
+            raise HTTPException(422, "start_level and hold apply to adaptive attacks only")
+        if not 0 <= level < len(LADDER):
+            raise HTTPException(422, f"start_level must be 0-{len(LADDER) - 1}")
+        return sim.launch(attack_type, overrides, level, hold).summary(now_ms())
 
     @app.get("/attacks")
     def list_attacks() -> list[dict[str, Any]]:

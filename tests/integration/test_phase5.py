@@ -75,26 +75,31 @@ def test_arms_race_drift_retrain_shadow_promotion_recorded(pg):
     ).fetchall()
     events = [r[0] for r in rows]
     assert "drift" in events and "challenger" in events and "promoted" in events, events
-    promoted = [r for r in rows if r[0] == "promoted"][-1]
-    d = promoted[2]
-    assert d["challenger_net_usd"] > d["champion_net_usd"]
-    assert d["labelled_fraud"] >= get_config().retrain.min_labelled_fraud
+    promotions = [r for r in rows if r[0] == "promoted"]
+    for _, _, d, _ in promotions:
+        assert d["challenger_net_usd"] > d["champion_net_usd"]
+        assert d["labelled_fraud"] >= get_config().retrain.min_labelled_fraud
     # Recovery, measured where both models saw the same attack: during shadow, on the
     # adaptive txns (ground truth, dashboards only). After promotion the attacker adapts
-    # again, which is the next round, reported in results/phase5.md.
-    version = promoted[1]
-    champ, chall = pg.execute(
-        """
-        SELECT avg((d.decision <> 'ALLOW')::int), avg((s.decision <> 'ALLOW')::int)
-        FROM shadow_decisions s
-        JOIN decisions d USING (txn_id)
-        JOIN ground_truth g USING (txn_id)
-        WHERE s.model_version = %s AND g.attack_type = 'adaptive' AND NOT d.degraded
-        """,
-        (version,),
-    ).fetchone()
-    print(f"ARMS RACE adaptive caught in shadow: champion {champ}, challenger {chall}")
-    assert champ is not None and chall is not None and float(chall) > float(champ) + 0.3
+    # again, which is the next round, reported in results/phase5.md. Later promotions
+    # (e.g. one judged on card testing, results/phase6.md) had no adaptive traffic in
+    # shadow, so the arms-race one is looked up rather than assumed to be the last.
+    gaps = {}
+    for _, version, _, _ in promotions:
+        champ, chall = pg.execute(
+            """
+            SELECT avg((d.decision <> 'ALLOW')::int), avg((s.decision <> 'ALLOW')::int)
+            FROM shadow_decisions s
+            JOIN decisions d USING (txn_id)
+            JOIN ground_truth g USING (txn_id)
+            WHERE s.model_version = %s AND g.attack_type = 'adaptive' AND NOT d.degraded
+            """,
+            (version,),
+        ).fetchone()
+        if champ is not None and chall is not None:
+            gaps[version] = (float(champ), float(chall))
+    print(f"ARMS RACE adaptive caught in shadow (champion, challenger): {gaps}")
+    assert any(chall > champ + 0.3 for champ, chall in gaps.values()), gaps
 
 
 def test_shadow_decisions_cover_the_same_txns(pg):

@@ -24,3 +24,5 @@ scrape_configs:
     static_configs: [{targets: ["shadow-scorer:8000"]}]
   - job_name: retrainer
     static_configs: [{targets: ["retrainer:8000"]}]
+  - job_name: embedding-pusher
+    static_configs: [{targets: ["embedding-pusher:8000"]}]

@@ -8,6 +8,11 @@ function is where train/serve skew would otherwise creep in:
   (`velocity_as_of_ms`). If that is older than a window, the window is empty by now, so
   it is zeroed. A missing row (TTL expired, or a card never seen) means zero activity.
 * Request features (mcc, channel) come from the txn itself, not from Feast.
+* Sequence features (Phase 6, only for models trained with an embedding model): the
+  card's GRU state before this txn (`card_embedding`, pushed by the embedding pusher)
+  and `seq_surprise`, how unlikely this txn's category and amount are under that state.
+  A state already at or past the txn's time (the pusher got ahead of the scorer) is
+  treated as missing: training never sees one, since it joins at txn - 1 ms.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from tripwire.embeddings.model import HIDDEN, NumpyGRU, amount_bucket, mcc_index
 from tripwire.stream.windows import HOUR, MIN, TEN_MIN
 
 FEAST_FEATURES = [
@@ -65,19 +71,33 @@ MODEL_FEATURES = [
 MONOTONE_UP = {*VELOCITY, "distinct_merchants_1h", "cards_per_device_24h", "is_new_device"}
 CATEGORICAL = ["mcc"]
 
+EMB = [f"emb_{i}" for i in range(HIDDEN)]
+SEQ_FEATURES = [*EMB, "seq_surprise"]
+EMBEDDING_FEAST = [f"card_embedding:{c}" for c in (*EMB, "embedding_as_of_ms")]
 
-def monotone_constraints() -> list[int]:
-    return [1 if f in MONOTONE_UP else 0 for f in MODEL_FEATURES]
+
+def feast_features(gru: NumpyGRU | None = None) -> list[str]:
+    return FEAST_FEATURES + (EMBEDDING_FEAST if gru is not None else [])
+
+
+def model_features(gru: NumpyGRU | None = None) -> list[str]:
+    return MODEL_FEATURES + (SEQ_FEATURES if gru is not None else [])
+
+
+def monotone_constraints(features: list[str] | None = None) -> list[int]:
+    return [1 if f in MONOTONE_UP else 0 for f in (features or MODEL_FEATURES)]
 
 
 def _num(values: Any) -> np.ndarray:
     return pd.to_numeric(pd.Series(values), errors="coerce").to_numpy(dtype="float64")
 
 
-def build_vector(feats: Mapping[str, Sequence[Any]], txns: pd.DataFrame) -> pd.DataFrame:
+def build_vector(
+    feats: Mapping[str, Sequence[Any]], txns: pd.DataFrame, gru: NumpyGRU | None = None
+) -> pd.DataFrame:
     """feats: Feast output columns (short names), row-aligned with txns.
 
-    txns needs amount, mcc, channel, event_ts_ms. Returns MODEL_FEATURES columns.
+    txns needs amount, mcc, channel, event_ts_ms. Returns model_features(gru) columns.
     """
     n = len(txns)
     ts = txns["event_ts_ms"].to_numpy(dtype="float64")
@@ -109,8 +129,25 @@ def build_vector(feats: Mapping[str, Sequence[Any]], txns: pd.DataFrame) -> pd.D
         "txn_count_30d",
     ):
         out[col] = _num(feats[col])  # NaN stays NaN: LightGBM learns a missing branch
+    if gru is not None:
+        out.update(sequence_features(feats, txns, gru))
     df = pd.DataFrame(out, index=range(n))
-    return df[MODEL_FEATURES]
+    return df[model_features(gru)]
+
+
+def sequence_features(
+    feats: Mapping[str, Sequence[Any]], txns: pd.DataFrame, gru: NumpyGRU
+) -> dict[str, np.ndarray]:
+    ts = txns["event_ts_ms"].to_numpy(dtype="float64")
+    h = np.column_stack([_num(feats[c]) for c in EMB])
+    ok = ~np.isnan(h).any(axis=1) & (_num(feats["embedding_as_of_ms"]) < ts)
+    h[~ok] = np.nan
+    surprise = np.full(len(ts), np.nan)
+    if ok.any():
+        mcc = mcc_index(txns["mcc"].to_numpy()[ok])
+        amt = amount_bucket(txns["amount"].to_numpy()[ok])
+        surprise[ok] = gru.surprise(h[ok].astype("float32"), mcc, amt)
+    return {**{c: h[:, i] for i, c in enumerate(EMB)}, "seq_surprise": surprise}
 
 
 def entity_rows(txns: pd.DataFrame) -> list[dict[str, Any]]:

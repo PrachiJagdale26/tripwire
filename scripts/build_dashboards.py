@@ -514,6 +514,48 @@ def ml() -> dict[str, Any]:
         24,
         6,
     )
+    L.row("Card sequence model (Phase 6): GRU state per card, folded off the scoring path")
+    L.add(
+        ts(
+            "Card state visible online after its txn (embedding pusher)",
+            [
+                (q(0.5, "tripwire_embedding_visible_seconds", "job"), "p50"),
+                (q(0.99, "tripwire_embedding_visible_seconds", "job"), "p99"),
+            ],
+            "s",
+        ),
+        8,
+        7,
+    )
+    L.add(
+        ts(
+            "Embedding pusher: txns folded and consumer lag",
+            [
+                ("sum(rate(tripwire_embedding_txns_total[1m]))", "txns/s folded"),
+                (
+                    'sum(tripwire_consumer_lag_messages{job="embedding-pusher"})',
+                    "lag (messages)",
+                ),
+            ],
+        ),
+        8,
+        7,
+    )
+    L.add(
+        sql_ts(
+            "Flagged txns with the card sequence in their top-3 reasons, by truth",
+            "SELECT date_trunc('minute', d.decided_ts) AS time,"
+            " coalesce(g.attack_type, 'normal') AS metric,"
+            ' avg((d.reasons @> \'[{"feature": "card_sequence"}]\''
+            ' OR d.reasons @> \'[{"feature": "seq_surprise"}]\')::int) AS value'
+            " FROM decisions d LEFT JOIN ground_truth g USING (txn_id)"
+            " WHERE $__timeFilter(d.decided_ts) AND d.decision <> 'ALLOW' AND NOT d.degraded"
+            " GROUP BY 1, 2 ORDER BY 1",
+            "percentunit",
+        ),
+        8,
+        7,
+    )
     L.row("Labels arrive late: quality by prediction-time cohort")
     L.add(
         sql_ts(

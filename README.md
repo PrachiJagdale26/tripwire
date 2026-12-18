@@ -22,7 +22,7 @@ Prometheus: http://localhost:9090 · Kafka from the host: `localhost:9094`
 `make up` creates `.env` from `.env.example` on first run; change the passwords there.
 Behind a TLS-intercepting proxy, pass its CA: `make up EXTRA_CA_CERT=/path/to/ca.crt`.
 
-## Services (Phase 5)
+## Services (Phase 6)
 
 | Service | Role |
 |---|---|
@@ -37,6 +37,7 @@ Behind a TLS-intercepting proxy, pass its CA: `make up EXTRA_CA_CERT=/path/to/ca
 | label-joiner | chargebacks + analyst verdicts → `labels`; attack ground truth → `ground_truth`; cohort snapshot every 30 s |
 | shadow-scorer | the registry's challenger on the same txns (own consumer group): `shadow_decisions` only, never produced |
 | retrainer | PSI drift → wait for labels → train on backfill + last 60 min → shadow 35 min → promote if net value is higher; API on 8003 |
+| embedding-pusher | Phase 6: folds each txn into its card's 16-number GRU state (numpy, own consumer group, off the scoring path) → Feast `card_embedding`, online every 1 s + parquet stamped with the push time |
 | redis-chaos | `chaos` profile only: TCP latency proxy between the scorer and Redis, control API on 8004 |
 | probe | synthetic check: Kafka round trip, RedisBloom, Postgres write → Prometheus |
 | prometheus | scrapes services, evaluates `infra/prometheus/alerts.yml` |
@@ -70,6 +71,18 @@ make retrain              # force a retrain now (normally triggered by drift)
 
 ```bash
 make replay FROM=2026-12-18T10:35:00Z MINUTES=10 MODEL=m20261218-104826   # backtest a model on a past window
+```
+
+```bash
+make embeddings           # Phase 6: train the card sequence GRU (torch CPU, on the host), seed Feast, restart the pusher
+```
+
+```bash
+make train EMBEDDINGS=1   # LightGBM + card sequence features (needs make embeddings first)
+```
+
+```bash
+curl -s -XPOST localhost:8001/attacks/adaptive -H 'content-type: application/json' -d '{"start_level": 4, "hold": true}'   # one evasion level, held
 ```
 
 ```bash

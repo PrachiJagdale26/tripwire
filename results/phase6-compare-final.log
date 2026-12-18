@@ -1,0 +1,80 @@
+ Container tripwire-init-run-ac57d689a6f1 Creating 
+ Container tripwire-init-run-ac57d689a6f1 Created 
+2026-12-18 14:14:23,949 INFO tripwire.stream.sinks compacted before reading: {'card_device': 3, 'card_embedding': 4, 'card_velocity': 4, 'chargebacks': 4, 'device_graph': 4, 'transactions': 4}
+2026-12-18 14:14:24,684 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:24,685 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:24,685 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:24,685 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:24,698 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:24,958 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:28,381 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:35,855 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:37,032 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:41,336 INFO tripwire.features.offline_join joined 103449 rows in 16.7s (merge_asof)
+2026-12-18 14:14:44,260 INFO tripwire.stream.sinks compacted before reading: {'card_device': 2, 'card_embedding': 2, 'card_velocity': 2, 'chargebacks': 2, 'device_graph': 2, 'transactions': 2}
+2026-12-18 14:14:44,270 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:44,272 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:44,272 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:44,273 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:44,281 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:44,288 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:44,355 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:46,237 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:51,410 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:14:51,885 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:01,525 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:03,167 INFO tripwire.features.offline_join joined 103449 rows in 18.9s (merge_asof)
+2026-12-18 14:15:05,245 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:05,245 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:05,245 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:05,245 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:05,248 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:05,261 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:06,402 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:12,961 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:13,420 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:15,201 INFO tripwire.features.offline_join joined 103364 rows in 10.0s (merge_asof)
+2026-12-18 14:15:24,455 INFO tripwire.stream.sinks compacted before reading: {'card_device': 2, 'card_embedding': 2, 'card_velocity': 2, 'chargebacks': 2, 'device_graph': 2}
+2026-12-18 14:15:24,466 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:24,466 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:24,466 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:24,466 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:24,469 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:24,472 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:24,488 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:25,771 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:31,302 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:31,742 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:42,283 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:15:44,309 INFO tripwire.features.offline_join joined 103364 rows in 19.8s (merge_asof)
+
+base m20261218-140756  vs  seq m20261218-141129 (embedding e20261218-131548)
+
+Test split (backfill), share flagged (blocked or reviewed):
+  account_takeover    98.75% ->  98.75%  (+0.00 pts)
+  adaptive            99.70% ->  99.61%  (-0.09 pts)
+  card_testing        98.64% ->  98.54%  (-0.10 pts)
+  mule_ring           99.95% ->  99.95%  (+0.00 pts)
+  ap_vs_ground_truth       0.9993 -> 0.9996
+  net_value_usd_per_hour   1179321.59 -> 1179122.15
+  normal_blocked_rate      6.9e-05 -> 5.5e-05
+
+Window live_L3_fresh: 2026-12-18T13:39:36Z + 8.0 min, 103449 txns
+  adaptive           n=   7152   73.800% ->  68.640%
+  normal             n=  96297    0.007% ->   0.008%
+  attack caught at equal share of normal flagged (ranking only):
+    0.01% normal flagged: base  76.86%  seq  71.83%  surprise alone   0.00%
+    0.10% normal flagged: base  96.76%  seq  97.32%  surprise alone   0.00%
+    1.00% normal flagged: base  99.97%  seq  99.89%  surprise alone   0.20%
+  seq_surprise alone: {'normal_median': 2.488, 'adaptive': {'median': 6.311, 'auc_vs_normal': 0.8842}, 'attack_caught_at_normal_flagged': {'0.0001': 0.0, '0.001': 0.0, '0.01': 0.002}}
+
+Window live_L4_fresh: 2026-12-18T13:48:22Z + 8.0 min, 103364 txns
+  adaptive           n=   6969    0.000% ->   0.000%
+  normal             n=  96395    0.004% ->   0.006%
+  attack caught at equal share of normal flagged (ranking only):
+    0.01% normal flagged: base   0.00%  seq   0.00%  surprise alone   0.00%
+    0.10% normal flagged: base   0.00%  seq   0.00%  surprise alone   0.00%
+    1.00% normal flagged: base   0.00%  seq   0.39%  surprise alone   0.27%
+  seq_surprise alone: {'normal_median': 2.489, 'adaptive': {'median': 6.349, 'auc_vs_normal': 0.8837}, 'attack_caught_at_normal_flagged': {'0.0001': 0.0, '0.001': 0.0, '0.01': 0.0027}}
+
+Sequence features' share of mean |SHAP| on test: {'card_sequence_share': 0.1396, 'seq_surprise_share': 0.0101}

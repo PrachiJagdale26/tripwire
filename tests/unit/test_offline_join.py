@@ -52,3 +52,10 @@ def test_join_rules(tmp_path):
     assert got[4] == 9  # exactly ttl old: still valid (inclusive)
     assert pd.isna(got[5])  # just past the ttl
     assert pd.isna(got[6])  # key never seen
+
+
+def test_card_device_rows_never_expire():
+    """A first-seen fact must not expire offline while Redis keeps serving it."""
+    from tripwire.features.common import TTL_CARD_DEVICE
+
+    assert TTL_CARD_DEVICE.total_seconds() == 0

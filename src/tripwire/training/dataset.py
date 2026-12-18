@@ -25,8 +25,9 @@ import pyarrow.parquet as pq
 
 from tripwire.common.config import Config
 from tripwire.common.feast_store import get_store
+from tripwire.embeddings.model import NumpyGRU
 from tripwire.features.offline_join import point_in_time_join
-from tripwire.model.features import FEAST_FEATURES, build_vector
+from tripwire.model.features import FEAST_FEATURES, build_vector, feast_features
 
 log = logging.getLogger(__name__)
 TXN_COLS = ["txn_id", "card_id", "device_id", "merchant_id", "mcc", "amount", "channel"]
@@ -80,7 +81,9 @@ def load_labels(data: Path, cutoff_ms: int) -> tuple[pd.DataFrame, pd.DataFrame]
     return lb[lb["label_ts_ms"] <= cutoff_ms], lb[lb["label_ts_ms"] > cutoff_ms]
 
 
-def historical_features(cfg: Config, ent: pd.DataFrame) -> pd.DataFrame:
+def historical_features(
+    cfg: Config, ent: pd.DataFrame, features: list[str] = FEAST_FEATURES
+) -> pd.DataFrame:
     """Point-in-time features for entity rows, one call per `join_chunk_hours`.
 
     Uses `point_in_time_join` (merge_asof over the parquet offline store, Feast's rules
@@ -96,7 +99,7 @@ def historical_features(cfg: Config, ent: pd.DataFrame) -> pd.DataFrame:
     while t <= hi:
         part = ent[(ent["event_timestamp"] >= t) & (ent["event_timestamp"] < t + step)]
         if len(part):
-            out.append(point_in_time_join(store, part, FEAST_FEATURES))
+            out.append(point_in_time_join(store, part, features))
         t += step
     return pd.concat(out, ignore_index=True).sort_values("row").reset_index(drop=True)
 
@@ -122,6 +125,7 @@ def build(
     seed: int = 0,
     analyst: pd.DataFrame | None = None,
     mature_before_ms: int | None = None,
+    gru: NumpyGRU | None = None,
 ) -> Dataset:
     """Point-in-time training rows for txns in [start_ms, end_ms).
 
@@ -181,14 +185,14 @@ def build(
         }
     )
     t1 = time.perf_counter()
-    feats = historical_features(cfg, ent)
+    feats = historical_features(cfg, ent, feast_features(gru))
     join_s = time.perf_counter() - t1
     # The join keeps every entity row; this guards the row alignment below.
     dropped = len(tx) - len(feats)
     if dropped < 0 or dropped > max(10, 1e-4 * len(tx)) or feats["row"].duplicated().any():
         raise RuntimeError(f"Feast returned {len(feats)} rows for {len(tx)} entity rows")
     tx = tx.iloc[feats["row"].to_numpy()].reset_index(drop=True)
-    x = build_vector({c: feats[c] for c in feats.columns}, tx)
+    x = build_vector({c: feats[c] for c in feats.columns}, tx, gru)
     meta = tx[["txn_id", "card_id", "event_ts_ms", "amount", "label", "sample_weight"]].copy()
     meta["label_ts_ms"] = tx["label_ts_ms"]
     stats = {

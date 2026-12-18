@@ -24,5 +24,10 @@ def push_source(name: str) -> PushSource:
 
 TTL_VELOCITY = timedelta(hours=2)
 TTL_DEVICE = timedelta(hours=25)
-TTL_CARD_DEVICE = timedelta(days=30)
+# No expiry: a card_device row is written once, at the pair's first use, and stamped
+# with that time. A 30-day TTL expired pairs first seen early in the history offline,
+# while Redis kept serving them: 9.0% of normal training rows read is_new_device = 1
+# against 3% real (found in Phase 6, results/phase6.md). timedelta(0) = no TTL in Feast.
+TTL_CARD_DEVICE = timedelta(0)
 TTL_PROFILE = timedelta(days=35)
+TTL_EMBEDDING = timedelta(days=35)  # a quiet card keeps its sequence state

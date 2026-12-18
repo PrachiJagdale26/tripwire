@@ -1,0 +1,127 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env pytest -m integration -v 
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/tripwire/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/user/tripwire
+configfile: pyproject.toml
+testpaths: tests
+plugins: typeguard-4.7.0, anyio-4.16.0
+collecting ... collected 140 items / 93 deselected / 47 selected
+
+tests/integration/test_phase2.py::test_stream_keeps_up_with_simulator PASSED [  2%]
+tests/integration/test_phase2.py::test_parquet_landing PASSED            [  4%]
+tests/integration/test_phase2.py::test_malformed_goes_to_dlq PASSED      [  6%]
+tests/integration/test_phase2.py::test_chargeback_feeds_bloom PASSED     [  8%]
+tests/integration/test_phase2.py::test_card_testing_raises_velocity_and_merchant_spread PASSED [ 10%]
+tests/integration/test_phase2.py::test_mule_ring_raises_cards_per_device PASSED [ 12%]
+tests/integration/test_phase2.py::test_account_takeover_flags_new_device_and_amount PASSED [ 14%]
+tests/integration/test_phase2.py::test_attack_launch_annotated PASSED    [ 17%]
+tests/integration/test_phase2.py::test_backfill_point_in_time PASSED     [ 19%]
+tests/integration/test_phase2.py::test_stall_alert_fires_and_clears PASSED [ 21%]
+tests/integration/test_phase3.py::test_registry_folder_complete PASSED   [ 23%]
+tests/integration/test_phase3.py::test_champion_is_monotone_in_activity PASSED [ 25%]
+tests/integration/test_phase3.py::test_scorer_serves_the_champion PASSED [ 27%]
+tests/integration/test_phase3.py::test_score_endpoint_explains PASSED    [ 29%]
+tests/integration/test_phase3.py::test_decisions_carry_version_thresholds_reasons PASSED [ 31%]
+tests/integration/test_phase3.py::test_attacks_are_stopped_normal_traffic_flows PASSED [ 34%]
+tests/integration/test_phase3.py::test_decision_log_rows PASSED          [ 36%]
+tests/integration/test_phase3.py::test_scoring_p99_within_budget PASSED  [ 38%]
+tests/integration/test_phase3.py::test_deploy_annotation_for_champion PASSED [ 40%]
+tests/integration/test_phase4.py::test_labels_arrive_from_both_sources_with_configured_delays PASSED [ 42%]
+tests/integration/test_phase4.py::test_analysts_only_review_queued_decisions PASSED [ 44%]
+tests/integration/test_phase4.py::test_analyst_throughput_bounded_by_capacity PASSED [ 46%]
+tests/integration/test_phase4.py::test_ground_truth_recorded PASSED      [ 48%]
+tests/integration/test_phase4.py::test_cohort_pending_falls_as_labels_mature PASSED [ 51%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-sre] PASSED [ 53%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-ml] PASSED [ 55%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-business] PASSED [ 57%]
+tests/integration/test_phase4.py::test_attack_annotation_on_all_dashboards PASSED [ 59%]
+tests/integration/test_phase5.py::test_scorer_reports_psi_for_every_monitored_feature PASSED [ 61%]
+tests/integration/test_phase5.py::test_retrainer_and_shadow_scorer_are_up PASSED [ 63%]
+tests/integration/test_phase5.py::test_arms_race_drift_retrain_shadow_promotion_recorded FAILED [ 65%]
+tests/integration/test_phase5.py::test_shadow_decisions_cover_the_same_txns PASSED [ 68%]
+tests/integration/test_phase5.py::test_redis_latency_falls_back_to_rules_within_budget PASSED [ 70%]
+tests/integration/test_phase5.py::test_paused_stream_processor_puts_scorer_in_stale_mode PASSED [ 72%]
+tests/integration/test_phase5.py::test_replay_writes_backtest_rows PASSED [ 74%]
+tests/integration/test_phase6.py::test_embedding_model_is_current PASSED [ 76%]
+tests/integration/test_phase6.py::test_pusher_keeps_up_with_live_traffic PASSED [ 78%]
+tests/integration/test_phase6.py::test_online_states_are_fresh_for_active_cards PASSED [ 80%]
+tests/integration/test_phase6.py::test_sequence_model_registered_with_its_embedding PASSED [ 82%]
+tests/integration/test_phase6.py::test_comparison_on_record_including_where_it_did_not_help PASSED [ 85%]
+tests/integration/test_phase6.py::test_adaptive_attacker_can_be_held_at_a_level FAILED [ 87%]
+tests/integration/test_stack.py::test_kafka_topics_exist PASSED          [ 89%]
+tests/integration/test_stack.py::test_redis_has_bloom_and_hll PASSED     [ 91%]
+tests/integration/test_stack.py::test_postgres_migrated PASSED           [ 93%]
+tests/integration/test_stack.py::test_prometheus_targets_up PASSED       [ 95%]
+tests/integration/test_stack.py::test_probe_reports_all_dependencies_up PASSED [ 97%]
+tests/integration/test_stack.py::test_grafana_provisioned_and_annotations_round_trip PASSED [100%]
+
+=================================== FAILURES ===================================
+____________ test_arms_race_drift_retrain_shadow_promotion_recorded ____________
+
+pg = <psycopg.Connection [IDLE] (host=localhost database=tripwire) at 0x7f558e45e390>
+
+    def test_arms_race_drift_retrain_shadow_promotion_recorded(pg):
+        rows = pg.execute(
+            "SELECT event, model_version, detail, at FROM model_events ORDER BY at"
+        ).fetchall()
+        events = [r[0] for r in rows]
+        assert "drift" in events and "challenger" in events and "promoted" in events, events
+        promoted = [r for r in rows if r[0] == "promoted"][-1]
+        d = promoted[2]
+        assert d["challenger_net_usd"] > d["champion_net_usd"]
+        assert d["labelled_fraud"] >= get_config().retrain.min_labelled_fraud
+        # Recovery, measured where both models saw the same attack: during shadow, on the
+        # adaptive txns (ground truth, dashboards only). After promotion the attacker adapts
+        # again, which is the next round, reported in results/phase5.md.
+        version = promoted[1]
+        champ, chall = pg.execute(
+            """
+            SELECT avg((d.decision <> 'ALLOW')::int), avg((s.decision <> 'ALLOW')::int)
+            FROM shadow_decisions s
+            JOIN decisions d USING (txn_id)
+            JOIN ground_truth g USING (txn_id)
+            WHERE s.model_version = %s AND g.attack_type = 'adaptive' AND NOT d.degraded
+            """,
+            (version,),
+        ).fetchone()
+        print(f"ARMS RACE adaptive caught in shadow: champion {champ}, challenger {chall}")
+>       assert champ is not None and chall is not None and float(chall) > float(champ) + 0.3
+E       assert (None is not None)
+
+tests/integration/test_phase5.py:97: AssertionError
+----------------------------- Captured stdout call -----------------------------
+ARMS RACE adaptive caught in shadow: champion None, challenger None
+________________ test_adaptive_attacker_can_be_held_at_a_level _________________
+
+    def test_adaptive_attacker_can_be_held_at_a_level():
+        with httpx.Client(base_url=SIM, timeout=10) as c:
+            camp = c.post("/attacks/adaptive",
+                          json={"start_level": 4, "hold": True, "duration_s": 3}).json()  # fmt: skip
+>           assert camp["adaptive"] == {"level": 4, "name": "spoofed_device", "victim_cards": 80}
+E           AssertionError: assert {'level': 4, ..._cards': 2000} == {'level': 4, ...im_cards': 80}
+E             
+E             Omitting 2 identical items, use -vv to show
+E             Differing items:
+E             {'victim_cards': 2000} != {'victim_cards': 80}
+E             
+E             Full diff: (-: missing in left side, +: extra in left side)
+E               {...
+E             
+E             ...Full output truncated, use '-vv' to show
+
+tests/integration/test_phase6.py:99: AssertionError
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/tripwire/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_phase5.py::test_arms_race_drift_retrain_shadow_promotion_recorded
+FAILED tests/integration/test_phase6.py::test_adaptive_attacker_can_be_held_at_a_level
+====== 2 failed, 45 passed, 93 deselected, 1 warning in 436.05s (0:07:16) ======
+make: *** [Makefile:53: test-integration] Error 1

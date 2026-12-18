@@ -1,0 +1,9 @@
+tests/integration/test_phase6.py::test_embedding_model_is_current PASSED
+tests/integration/test_phase6.py::test_pusher_keeps_up_with_live_traffic PASSED
+tests/integration/test_phase6.py::test_online_states_are_fresh_for_active_cards PASSED
+tests/integration/test_phase6.py::test_sequence_model_registered_with_its_embedding PASSED
+tests/integration/test_phase6.py::test_comparison_on_record_including_where_it_did_not_help PASSED
+tests/integration/test_phase6.py::test_adaptive_attacker_can_be_held_at_a_level PASSED
+tests/integration/test_phase5.py::test_arms_race_drift_retrain_shadow_promotion_recorded ARMS RACE adaptive caught in shadow (champion, challenger): {'m20261218-084412': (0.005103179918987019, 0.998564730647785), 'm20261218-104826': (0.026641746127284822, 0.9852694269331898)}
+PASSED
+============================== 7 passed in 8.43s ===============================

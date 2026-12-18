@@ -4,7 +4,7 @@ COMPOSE := docker compose
 # Behind a TLS-intercepting proxy: make up EXTRA_CA_CERT=/path/to/ca.crt
 EXTRA_CA_CERT ?=
 
-.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast retrain replay chaos chaos-off
+.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast retrain replay chaos chaos-off embeddings
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -62,13 +62,19 @@ backfill: ## Generate 30 days of history + a training window, seed online store 
 batch-profile: ## Recompute the 30-day card profiles from the offline store and materialise
 	$(COMPOSE) run --rm --no-deps init python -m tripwire.stream.batch_profile
 
-train: ## Train, pick thresholds, evaluate, register (PROMOTE=1 makes it champion)
+train: ## Train, pick thresholds, evaluate, register (PROMOTE=1 makes it champion, EMBEDDINGS=1 adds sequence features)
 	$(COMPOSE) run --rm --no-deps -v ./models:/app/models init \
-	  python -m tripwire.training.train $(if $(PROMOTE),--promote,)
+	  python -m tripwire.training.train $(if $(PROMOTE),--promote,) $(if $(EMBEDDINGS),--embeddings,)
 
 bench-feast: ## D4: Feast online fetch latency with/without ODFVs -> results/phase3-feast-bench.json
 	$(COMPOSE) run --rm --no-deps -v ./scripts:/app/scripts -v ./results:/app/results init \
 	  python scripts/bench_online.py
+
+embeddings: ## Phase 6: train the GRU on the host (torch CPU), write offline rows, seed online, restart the pusher
+	$(COMPOSE) stop embedding-pusher
+	TRIPWIRE__REDIS__HOST=localhost uv run --group torch --env-file .env \
+	  python -m tripwire.embeddings.train $(if $(EPOCHS),--epochs $(EPOCHS),)
+	$(COMPOSE) up -d embedding-pusher
 
 retrain: ## Ask the retrainer to retrain now (skips the drift + label wait)
 	curl -s -XPOST localhost:8003/retrain; echo

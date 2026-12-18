@@ -1,0 +1,77 @@
+models set; letting scorers reload and settle for 120 s
+level 3: adaptive-0001 launched
+{
+ "campaign": "adaptive-0001",
+ "window_utc": [
+  "13:39:36",
+  "13:47:51"
+ ],
+ "by_truth": {
+  "normal": {
+   "txns": 97723,
+   "flagged_seq": 2e-05,
+   "flagged_base": 5e-05,
+   "blocked_seq": 1e-05,
+   "blocked_base": 2e-05
+  },
+  "this_attack": {
+   "txns": 7048,
+   "flagged_seq": 0.43927,
+   "flagged_base": 0.5349,
+   "blocked_seq": 0.21226,
+   "blocked_base": 0.40338
+  }
+ },
+ "latency": {
+  "scorer_seq": {
+   "scoring_p50_ms": 14.96,
+   "scoring_p99_ms": 46.17,
+   "fetch_p50_ms": 7.36,
+   "fetch_p99_ms": 24.84
+  },
+  "shadow_base": {
+   "scoring_p50_ms": 11.44,
+   "scoring_p99_ms": 30.68,
+   "fetch_p50_ms": 5.79,
+   "fetch_p99_ms": 21.44
+  }
+ }
+}
+level 4: adaptive-0002 launched
+{
+ "campaign": "adaptive-0002",
+ "window_utc": [
+  "13:48:22",
+  "13:56:37"
+ ],
+ "by_truth": {
+  "normal": {
+   "txns": 99059,
+   "flagged_seq": 0.0,
+   "flagged_base": 1e-05,
+   "blocked_seq": 0.0,
+   "blocked_base": 0.0
+  },
+  "this_attack": {
+   "txns": 6965,
+   "flagged_seq": 0.0,
+   "flagged_base": 0.0,
+   "blocked_seq": 0.0,
+   "blocked_base": 0.0
+  }
+ },
+ "latency": {
+  "scorer_seq": {
+   "scoring_p50_ms": 13.04,
+   "scoring_p99_ms": 33.64,
+   "fetch_p50_ms": 6.53,
+   "fetch_p99_ms": 22.86
+  },
+  "shadow_base": {
+   "scoring_p50_ms": 9.29,
+   "scoring_p99_ms": 24.43,
+   "fetch_p50_ms": 4.89,
+   "fetch_p99_ms": 14.78
+  }
+ }
+}

@@ -1,0 +1,199 @@
+{
+  "models": {
+    "base": "m20261218-140756",
+    "seq": "m20261218-141129"
+  },
+  "embedding_version": "e20261218-131548",
+  "thresholds": {
+    "base": {
+      "review": 0.9481635398979674,
+      "block": 0.9555654348734509
+    },
+    "seq": {
+      "review": 0.9482749785691114,
+      "block": 0.9482749785691114
+    }
+  },
+  "test_split": {
+    "base": {
+      "ap_vs_ground_truth": 0.9993,
+      "net_value_usd_per_hour": 1179321.59,
+      "reviews_per_hour": 65.0,
+      "normal_blocked_rate": 6.9e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9875,
+          "blocked_or_reviewed": 0.9875,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9961,
+          "blocked_or_reviewed": 0.997,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.967,
+          "blocked_or_reviewed": 0.9864,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "seq": {
+      "ap_vs_ground_truth": 0.9996,
+      "net_value_usd_per_hour": 1179122.15,
+      "reviews_per_hour": 0.0,
+      "normal_blocked_rate": 5.5e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9875,
+          "blocked_or_reviewed": 0.9875,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9961,
+          "blocked_or_reviewed": 0.9961,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9854,
+          "blocked_or_reviewed": 0.9854,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    }
+  },
+  "seq_importance": {
+    "card_sequence_share": 0.1396,
+    "seq_surprise_share": 0.0101
+  },
+  "windows": {
+    "live_L3_fresh": {
+      "from": "2026-12-18T13:39:36Z",
+      "minutes": 8.0,
+      "txns_read": 103449,
+      "base": {
+        "adaptive": {
+          "txns": 7152,
+          "caught": 0.738,
+          "blocked": 0.6477
+        },
+        "normal": {
+          "txns": 96297,
+          "flagged": 7e-05,
+          "blocked": 6e-05,
+          "reviews_per_hour": 4852.5
+        },
+        "attack_caught_at_normal_flagged": {
+          "0.0001": 0.7686,
+          "0.001": 0.9676,
+          "0.01": 0.9997
+        }
+      },
+      "seq": {
+        "adaptive": {
+          "txns": 7152,
+          "caught": 0.6864,
+          "blocked": 0.6864
+        },
+        "normal": {
+          "txns": 96297,
+          "flagged": 8e-05,
+          "blocked": 8e-05,
+          "reviews_per_hour": 0.0
+        },
+        "attack_caught_at_normal_flagged": {
+          "0.0001": 0.7183,
+          "0.001": 0.9732,
+          "0.01": 0.9989
+        }
+      },
+      "seq_surprise": {
+        "normal_median": 2.488,
+        "adaptive": {
+          "median": 6.311,
+          "auc_vs_normal": 0.8842
+        },
+        "attack_caught_at_normal_flagged": {
+          "0.0001": 0.0,
+          "0.001": 0.0,
+          "0.01": 0.002
+        }
+      },
+      "seconds": 65.9
+    },
+    "live_L4_fresh": {
+      "from": "2026-12-18T13:48:22Z",
+      "minutes": 8.0,
+      "txns_read": 103364,
+      "base": {
+        "adaptive": {
+          "txns": 6969,
+          "caught": 0.0,
+          "blocked": 0.0
+        },
+        "normal": {
+          "txns": 96395,
+          "flagged": 4e-05,
+          "blocked": 4e-05,
+          "reviews_per_hour": 0.0
+        },
+        "attack_caught_at_normal_flagged": {
+          "0.0001": 0.0,
+          "0.001": 0.0,
+          "0.01": 0.0
+        }
+      },
+      "seq": {
+        "adaptive": {
+          "txns": 6969,
+          "caught": 0.0,
+          "blocked": 0.0
+        },
+        "normal": {
+          "txns": 96395,
+          "flagged": 6e-05,
+          "blocked": 6e-05,
+          "reviews_per_hour": 0.0
+        },
+        "attack_caught_at_normal_flagged": {
+          "0.0001": 0.0,
+          "0.001": 0.0,
+          "0.01": 0.0039
+        }
+      },
+      "seq_surprise": {
+        "normal_median": 2.489,
+        "adaptive": {
+          "median": 6.349,
+          "auc_vs_normal": 0.8837
+        },
+        "attack_caught_at_normal_flagged": {
+          "0.0001": 0.0,
+          "0.001": 0.0,
+          "0.01": 0.0027
+        }
+      },
+      "seconds": 41.8
+    }
+  }
+}

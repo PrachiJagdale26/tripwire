@@ -40,6 +40,7 @@ ENTITY_KEYS = {
     "card_velocity": ("card_id",),
     "device_graph": ("device_id",),
     "card_device": ("card_id", "device_id"),
+    "card_embedding": ("card_id",),
 }
 
 

@@ -116,6 +116,11 @@ labels:                      # label-joiner + cohort snapshots
   snapshot_every_s: 30
   metrics_port: 8000
 
+embeddings:                  # Phase 6: GRU state per card, folded off the scoring path (D13)
+  flush_ms: 1000             # push latest state per card online this often, then land in parquet
+  metrics_port: 8000
+  lag_ms: 1000               # backfill embedding rows become visible this long after the txn
+
 retrain:                     # retrainer: drift -> labels -> retrain -> shadow -> promote/reject
   prometheus_url: http://prometheus:9090
   psi_threshold: 0.2         # FeatureDrift alert threshold (infra/prometheus/alerts.yml)

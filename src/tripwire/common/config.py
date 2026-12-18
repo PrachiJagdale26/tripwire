@@ -177,6 +177,12 @@ class RetrainConfig(BaseModel):
     metrics_port: int = 8000
 
 
+class EmbeddingsConfig(BaseModel):
+    flush_ms: int = 1000
+    metrics_port: int = 8000
+    lag_ms: int = 1000  # backfill rows: assumed txn -> online delay (measured live, phase6.md)
+
+
 class Config(BaseModel):
     kafka: KafkaConfig
     redis: RedisConfig
@@ -194,6 +200,7 @@ class Config(BaseModel):
     analysts: AnalystConfig = Field(default_factory=AnalystConfig)
     labels: LabelsConfig = Field(default_factory=LabelsConfig)
     retrain: RetrainConfig = Field(default_factory=RetrainConfig)
+    embeddings: EmbeddingsConfig = Field(default_factory=EmbeddingsConfig)
 
 
 def apply_env_overrides(raw: dict[str, Any], env: dict[str, str]) -> dict[str, Any]:

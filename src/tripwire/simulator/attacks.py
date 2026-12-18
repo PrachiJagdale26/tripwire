@@ -56,6 +56,7 @@ class AdaptivePolicy:
     """
 
     level: int = 0
+    hold: bool = False  # stay at `level` (Phase 6: measure one evasion level directly)
     block_threshold: float = 0.3
     min_observations: int = 40
     min_interval_s: float = 45.0
@@ -75,7 +76,7 @@ class AdaptivePolicy:
         """Record one decision; return True if the attacker moved up a level."""
         self.seen += 1
         self.caught += caught
-        if self.level >= len(LADDER) - 1 or self.seen < self.min_observations:
+        if self.hold or self.level >= len(LADDER) - 1 or self.seen < self.min_observations:
             return False
         if now_s - self.changed_at < self.min_interval_s:
             return False

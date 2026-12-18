@@ -180,3 +180,13 @@ def test_live_runs_do_not_repeat_txn_ids():
     a = set(txn_ids(live_rng(7), 10_000))
     b = set(txn_ids(live_rng(7), 10_000))  # a restart with the same config
     assert not a & b
+
+
+def test_adaptive_hold_stays_at_its_level():
+    from tripwire.simulator.attacks import AdaptivePolicy
+
+    p = AdaptivePolicy(level=3, hold=True)
+    assert not any(p.observe(True, float(t)) for t in range(0, 1000, 10))
+    assert p.level == 3
+    q = AdaptivePolicy(level=3)
+    assert any(q.observe(True, float(t)) for t in range(0, 1000, 10)) and q.level == 4

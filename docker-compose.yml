@@ -160,6 +160,15 @@ services:
       retries: 10
       start_period: 15s
 
+  embedding-pusher:   # GRU state per card -> Feast online + parquet (Phase 6), off the scoring path
+    <<: *app
+    command: ["python", "-m", "tripwire.embeddings.pusher"]
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      init: {condition: service_completed_successfully}
+
   redis-chaos:   # profile chaos: latency-injecting proxy in front of Redis (make chaos)
     <<: *app
     profiles: [chaos]

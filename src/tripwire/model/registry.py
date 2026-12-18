@@ -12,6 +12,7 @@ models/
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
 from dataclasses import dataclass
@@ -20,6 +21,8 @@ from typing import Any
 
 import lightgbm as lgb
 
+from tripwire.embeddings import model as embeddings
+from tripwire.model.features import FEAST_FEATURES
 from tripwire.model.policy import Thresholds
 
 REQUIRED_FILES = ("model.txt", "manifest.json", "importance.json")
@@ -32,6 +35,11 @@ class LoadedModel:
     features: list[str]
     thresholds: Thresholds
     manifest: dict[str, Any]
+    gru: embeddings.NumpyGRU | None = None  # Phase 6 models: the embedding model they used
+
+    @property
+    def feast_features(self) -> list[str]:
+        return self.manifest.get("feast_features", FEAST_FEATURES)
 
 
 def new_version() -> str:
@@ -85,12 +93,23 @@ def load(root: Path, version: str) -> LoadedModel:
     d = root / version
     manifest = json.loads((d / "manifest.json").read_text())
     t = manifest["thresholds"]
+    ev = manifest.get("embedding_version")
+    gru = embeddings.load(root / "embeddings", ev) if ev else None
+    cur = root / "embeddings" / "current"
+    if ev and cur.exists() and cur.read_text().strip() != ev:
+        # The pusher serves states of the current embedding model only; this model's
+        # embedding inputs are another model's state space. Retrain it with --embeddings.
+        logging.getLogger(__name__).warning(
+            "%s was trained on embedding model %s; the pusher serves %s",
+            version, ev, cur.read_text().strip(),
+        )  # fmt: skip
     return LoadedModel(
         version=version,
         booster=lgb.Booster(model_file=str(d / "model.txt")),
         features=manifest["features"],
         thresholds=Thresholds(t["review"], t["block"]),
         manifest=manifest,
+        gru=gru,
     )
 
 

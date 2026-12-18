@@ -154,6 +154,9 @@ class Retrainer:
     def train(self) -> str | None:
         cmd = [sys.executable, "-m", "tripwire.training.train", "--role", "challenger",
                "--live-minutes", str(self.rc.live_minutes)]  # fmt: skip
+        champ = registry.load_role(self.root, "champion")
+        if champ is not None and champ.gru is not None:
+            cmd.append("--embeddings")  # keep the champion's feature set
         start = time.time()
         proc = subprocess.run(cmd, capture_output=True, text=True)
         took = round(time.time() - start, 1)

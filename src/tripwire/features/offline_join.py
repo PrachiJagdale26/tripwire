@@ -51,6 +51,12 @@ def _read_source(
     if not path.is_absolute():
         path = Path(store.repo_path) / path
     ts = src.timestamp_field
+    if not path.resolve().is_dir() or not any(path.resolve().glob("*.parquet")):
+        log.warning("no offline data for %s at %s: features will be null", fv.name, path)
+        return pd.DataFrame(
+            {c: pd.Series(dtype="object") for c in cols}
+            | {"_feature_ts": pd.Series(dtype="datetime64[ns, UTC]")}
+        )
     dataset = ds.dataset(str(path.resolve()), format="parquet")
     flt = ds.field(ts) <= hi
     if fv.ttl and fv.ttl.total_seconds():

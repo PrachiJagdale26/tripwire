@@ -69,19 +69,23 @@ class Fetcher:
         self.misses = 0
         self.open_until = 0.0
 
-    def _get(self, rows: list[dict[str, Any]]) -> dict[str, list[Any]]:
-        return self.store.get_online_features(features=FEAST_FEATURES, entity_rows=rows).to_dict()
+    def _get(self, rows: list[dict[str, Any]], features: list[str]) -> dict[str, list[Any]]:
+        return self.store.get_online_features(features=features, entity_rows=rows).to_dict()
 
-    def fetch_unbudgeted(self, rows: list[dict[str, Any]]) -> dict[str, list[Any]]:
-        return self._get(rows)
+    def fetch_unbudgeted(
+        self, rows: list[dict[str, Any]], features: list[str] = FEAST_FEATURES
+    ) -> dict[str, list[Any]]:
+        return self._get(rows, features)
 
-    def fetch(self, rows: list[dict[str, Any]]) -> tuple[dict[str, list[Any]] | None, str]:
+    def fetch(
+        self, rows: list[dict[str, Any]], features: list[str] = FEAST_FEATURES
+    ) -> tuple[dict[str, list[Any]] | None, str]:
         if self.budget_s is None:
-            return self._get(rows), ""
+            return self._get(rows, features), ""
         now = time.monotonic()
         if now < self.open_until:
             return None, "breaker_open"
-        fut = self.pool.submit(self._get, rows)
+        fut = self.pool.submit(self._get, rows, features)
         try:
             feats = fut.result(timeout=self.budget_s)
         except FutureTimeout:
@@ -140,7 +144,9 @@ def score_batch(
     t: dict[str, float] = {}
     df = pd.DataFrame(txns)
     s = time.perf_counter()
-    feats, why = fetcher.fetch(entity_rows(df))
+    feats, why = fetcher.fetch(
+        entity_rows(df), model.feast_features if model is not None else FEAST_FEATURES
+    )
     t["fetch"] = time.perf_counter() - s
     if feats is None:
         if rules is None:
@@ -149,7 +155,7 @@ def score_batch(
         return rules_batch(rules, txns, why), t
 
     s = time.perf_counter()
-    x = build_vector(feats, df)[model.features]
+    x = build_vector(feats, df, model.gru)[model.features]
     t["vector"] = time.perf_counter() - s
 
     s = time.perf_counter()

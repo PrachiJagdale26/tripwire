@@ -6,11 +6,12 @@ see the history up to but excluding the scored txn; see results/phase2.md.
 """
 
 from feast import FeatureView, Field
-from feast.types import Float64, Int64
+from feast.types import Float32, Float64, Int64
 
 from tripwire.features.common import (
     TTL_CARD_DEVICE,
     TTL_DEVICE,
+    TTL_EMBEDDING,
     TTL_VELOCITY,
     card,
     device,
@@ -50,5 +51,21 @@ card_device = FeatureView(
     ttl=TTL_CARD_DEVICE,
     schema=[Field(name="device_first_seen_ms", dtype=Int64)],
     source=push_source("card_device"),
+    online=True,
+)
+
+
+# Phase 6: the card's sequence state after its latest txn (tripwire.embeddings). Pushed
+# by the embedding pusher, off the scoring path. Offline rows are stamped with when the
+# state became visible online, not with the txn time (see embeddings/sequences.py).
+card_embedding = FeatureView(
+    name="card_embedding",
+    entities=[card],
+    ttl=TTL_EMBEDDING,
+    schema=[
+        *[Field(name=f"emb_{i}", dtype=Float32) for i in range(16)],
+        Field(name="embedding_as_of_ms", dtype=Int64),
+    ],
+    source=push_source("card_embedding"),
     online=True,
 )

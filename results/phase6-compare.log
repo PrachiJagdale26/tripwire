@@ -1,0 +1,70 @@
+ Container tripwire-init-run-fcc34bdb63dc Creating 
+ Container tripwire-init-run-fcc34bdb63dc Created 
+2026-12-18 13:28:10,811 INFO tripwire.stream.sinks compacted before reading: {'card_device': 9, 'card_embedding': 9, 'card_velocity': 9, 'chargebacks': 9, 'device_graph': 9, 'transactions': 9}
+2026-12-18 13:28:11,730 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:11,731 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:11,731 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:11,732 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:11,749 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:11,939 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:13,684 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:20,156 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:20,969 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:23,242 INFO tripwire.features.offline_join joined 155544 rows in 11.5s (merge_asof)
+2026-12-18 13:28:25,021 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:25,023 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:25,023 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:25,024 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:25,030 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:25,034 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:25,075 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:26,793 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:33,605 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:34,379 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:47,506 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:50,036 INFO tripwire.features.offline_join joined 155544 rows in 25.0s (merge_asof)
+2026-12-18 13:28:56,772 INFO tripwire.stream.sinks compacted before reading: {'card_device': 3, 'card_embedding': 3, 'card_velocity': 2, 'chargebacks': 2, 'device_graph': 2, 'transactions': 2}
+2026-12-18 13:28:56,780 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:56,780 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:56,780 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:56,781 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:56,784 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:56,807 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:28:58,361 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:05,107 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:05,846 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:08,214 INFO tripwire.features.offline_join joined 154874 rows in 11.4s (merge_asof)
+2026-12-18 13:29:19,920 INFO tripwire.stream.sinks compacted before reading: {'card_velocity': 2, 'chargebacks': 2, 'device_graph': 2}
+2026-12-18 13:29:19,937 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:19,938 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:19,938 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:19,939 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:19,943 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:19,945 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:19,969 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:22,612 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:32,013 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:32,836 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:44,560 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 13:29:46,787 INFO tripwire.features.offline_join joined 154874 rows in 26.9s (merge_asof)
+
+base m20261218-132350  vs  seq m20261218-132725 (embedding e20261218-131548)
+
+Test split (backfill), share flagged (blocked or reviewed):
+  account_takeover    97.81% ->  98.12%  (+0.31 pts)
+  adaptive            99.58% ->  99.52%  (-0.06 pts)
+  card_testing        99.05% ->  98.81%  (-0.24 pts)
+  mule_ring           99.90% ->  99.85%  (-0.05 pts)
+  ap_vs_ground_truth       0.9987 -> 0.9991
+  net_value_usd_per_hour   1177667.12 -> 1177809.84
+  normal_blocked_rate      2.8e-05 -> 1.4e-05
+
+Window adaptive_L2: 2026-12-18T10:33:00Z + 12.0 min, 155544 txns
+  adaptive           n=  10890    0.510% ->   0.010%
+  normal             n= 144654    0.008% ->   0.005%
+
+Window adaptive_L3: 2026-12-18T11:47:00Z + 12.0 min, 154874 txns
+  adaptive           n=  10794    0.000% ->   0.000%
+  normal             n= 144080    0.012% ->   0.006%
+
+Sequence features' share of mean |SHAP| on test: {'card_sequence_share': 0.1086, 'seq_surprise_share': 0.0161}

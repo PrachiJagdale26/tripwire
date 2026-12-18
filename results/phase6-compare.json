@@ -1,0 +1,155 @@
+{
+  "models": {
+    "base": "m20261218-132350",
+    "seq": "m20261218-132725"
+  },
+  "embedding_version": "e20261218-131548",
+  "thresholds": {
+    "base": {
+      "review": 0.9397794366301748,
+      "block": 0.956442011047472
+    },
+    "seq": {
+      "review": 0.9526821486680226,
+      "block": 0.9526821486680226
+    }
+  },
+  "test_split": {
+    "base": {
+      "ap_vs_ground_truth": 0.9987,
+      "net_value_usd_per_hour": 1177667.12,
+      "reviews_per_hour": 79.0,
+      "normal_blocked_rate": 2.8e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9749,
+          "blocked_or_reviewed": 0.9781,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8970,
+          "blocked": 0.9955,
+          "blocked_or_reviewed": 0.9958,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9646,
+          "blocked_or_reviewed": 0.9905,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.999,
+          "blocked_or_reviewed": 0.999,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "seq": {
+      "ap_vs_ground_truth": 0.9991,
+      "net_value_usd_per_hour": 1177809.84,
+      "reviews_per_hour": 0.0,
+      "normal_blocked_rate": 1.4e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9812,
+          "blocked_or_reviewed": 0.9812,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9952,
+          "blocked_or_reviewed": 0.9952,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9881,
+          "blocked_or_reviewed": 0.9881,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9985,
+          "blocked_or_reviewed": 0.9985,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    }
+  },
+  "seq_importance": {
+    "card_sequence_share": 0.1086,
+    "seq_surprise_share": 0.0161
+  },
+  "windows": {
+    "adaptive_L2": {
+      "from": "2026-12-18T10:33:00Z",
+      "minutes": 12.0,
+      "txns_read": 155544,
+      "base": {
+        "adaptive": {
+          "txns": 10890,
+          "caught": 0.0051,
+          "blocked": 0.0012
+        },
+        "normal": {
+          "txns": 144654,
+          "flagged": 8e-05,
+          "blocked": 3e-05,
+          "reviews_per_hour": 250.0
+        }
+      },
+      "seq": {
+        "adaptive": {
+          "txns": 10890,
+          "caught": 0.0001,
+          "blocked": 0.0001
+        },
+        "normal": {
+          "txns": 144654,
+          "flagged": 5e-05,
+          "blocked": 5e-05,
+          "reviews_per_hour": 0.0
+        }
+      },
+      "seconds": 64.4
+    },
+    "adaptive_L3": {
+      "from": "2026-12-18T11:47:00Z",
+      "minutes": 12.0,
+      "txns_read": 154874,
+      "base": {
+        "adaptive": {
+          "txns": 10794,
+          "caught": 0.0,
+          "blocked": 0.0
+        },
+        "normal": {
+          "txns": 144080,
+          "flagged": 0.00012,
+          "blocked": 8e-05,
+          "reviews_per_hour": 25.0
+        }
+      },
+      "seq": {
+        "adaptive": {
+          "txns": 10794,
+          "caught": 0.0,
+          "blocked": 0.0
+        },
+        "normal": {
+          "txns": 144080,
+          "flagged": 6e-05,
+          "blocked": 6e-05,
+          "reviews_per_hour": 0.0
+        }
+      },
+      "seconds": 55.1
+    }
+  }
+}

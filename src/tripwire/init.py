@@ -50,6 +50,7 @@ def feast_apply(cfg: Config) -> None:
     """Register feature views in the file registry (idempotent)."""
     data = Path(cfg.feast.data_dir).resolve()
     (data / "offline").mkdir(parents=True, exist_ok=True)
+    (data / "offline" / "card_embedding").mkdir(exist_ok=True)  # filled by make embeddings
     env = {**os.environ, "FEAST_REDIS": f"{cfg.redis.host}:{cfg.redis.port}"}
     out = subprocess.run(
         ["feast", "apply"],

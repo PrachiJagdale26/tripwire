@@ -90,10 +90,12 @@ def score(cfg: Config, model: registry.LoadedModel, txns: list[dict[str, Any]]) 
         }
     )
     with reading_offline_store(Path(cfg.feast.data_dir) / "offline"):
-        feats = historical_features(cfg, ent)
+        feats = historical_features(cfg, ent, model.feast_features)
     tx = tx.iloc[feats["row"].to_numpy()].reset_index(drop=True)
-    x = build_vector({c: feats[c] for c in feats.columns}, tx)[model.features]
+    x = build_vector({c: feats[c] for c in feats.columns}, tx, model.gru)[model.features]
     tx["score"] = model.booster.predict(x, num_threads=4)
+    if model.gru is not None:
+        tx["seq_surprise"] = x["seq_surprise"].to_numpy()
     tx["decision"] = decide(tx["score"].to_numpy(), model.thresholds)
     return tx
 

@@ -1,0 +1,194 @@
+2026-12-18 14:08:22,574 INFO tripwire.stream.sinks compacted before reading: {'card_device': 7, 'card_embedding': 7, 'card_velocity': 7, 'chargebacks': 7, 'device_graph': 7, 'transactions': 7}
+2026-12-18 14:08:24,910 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:24,910 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:24,910 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:24,910 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:24,920 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:24,923 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:24,933 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:25,494 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:25,899 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:26,151 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:28,178 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,530 INFO tripwire.features.offline_join joined 81104 rows in 4.6s (merge_asof)
+2026-12-18 14:08:29,566 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,566 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,567 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,567 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,572 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,576 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:29,591 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:30,694 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:31,533 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:31,821 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:34,074 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,359 INFO tripwire.features.offline_join joined 83178 rows in 5.8s (merge_asof)
+2026-12-18 14:08:35,384 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,384 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,385 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,385 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,388 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,391 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:35,401 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:36,787 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:37,988 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:38,290 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:41,119 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,669 INFO tripwire.features.offline_join joined 80730 rows in 7.3s (merge_asof)
+2026-12-18 14:08:42,695 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,695 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,695 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,695 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,699 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,702 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:42,712 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:43,936 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:45,538 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:45,886 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:49,160 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,565 INFO tripwire.features.offline_join joined 82804 rows in 7.9s (merge_asof)
+2026-12-18 14:08:50,593 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,593 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,593 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,593 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,597 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,600 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:50,609 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:51,821 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:53,581 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:53,944 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:57,812 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,099 INFO tripwire.features.offline_join joined 81034 rows in 8.5s (merge_asof)
+2026-12-18 14:08:59,125 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,125 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,125 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,125 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,129 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,131 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:08:59,142 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:00,405 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:02,657 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:03,125 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:07,664 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:09,133 INFO tripwire.features.offline_join joined 82980 rows in 10.0s (merge_asof)
+2026-12-18 14:09:10,417 INFO tripwire.training.dataset dataset: {'txns_in_window': 4402467, 'positives_in_window': 57686, 'labels_pending_at_cutoff': 0, 'unlabelled_too_young_dropped': 0, 'rows': 491830, 'rows_dropped_same_ms_collision': 0, 'positives': 57686, 'negative_sample_rate': 0.1, 'join_s': 44.9, 'build_s': 47.8}
+2026-12-18 14:09:12,560 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:12,560 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:12,560 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:12,560 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:12,564 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:12,566 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:12,578 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:14,079 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:19,233 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:19,674 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:29,549 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 14:09:31,119 INFO tripwire.features.offline_join joined 112754 rows in 18.6s (merge_asof)
+2026-12-18 14:09:31,351 INFO tripwire.training.dataset dataset: {'txns_in_window': 774726, 'positives_in_window': 39015, 'labels_pending_at_cutoff': 0, 'unlabelled_too_young_dropped': 0, 'rows': 112754, 'rows_dropped_same_ms_collision': 0, 'positives': 39015, 'negative_sample_rate': 0.1, 'join_s': 18.6, 'build_s': 19.6}
+[LightGBM] [Warning] Met categorical feature which contains sparse values. Consider renumbering to consecutive integers started from zero
+2026-12-18 14:11:29,426 INFO tripwire.train registered m20261218-141129: {"rows": 82981, "hours": 1.0, "ap_vs_chargebacks": 0.7996, "ap_vs_ground_truth": 0.9996, "net_value_usd_per_hour": 1179122.15, "reviews_per_hour": 0.0, "blocks_per_hour": 14245.0, "normal_blocked_rate": 5.5e-05, "normal_reviewed_rate": 0.0, "per_attack": {"account_takeover": {"txns": 319, "blocked": 0.9875, "blocked_or_reviewed": 0.9875, "labelled_by_chargeback": 0.9687}, "adaptive": {"txns": 8971, "blocked": 0.9961, "blocked_or_reviewed": 0.9961, "labelled_by_chargeback": 0.699}, "card_testing": {"txns": 2940, "blocked": 0.9854, "blocked_or_reviewed": 0.9854, "labelled_by_chargeback": 0.602}, "mule_ring": {"txns": 2058, "blocked": 0.9995, "blocked_or_reviewed": 0.9995, "labelled_by_chargeback": 0.9223}}}
+{
+  "version": "m20261218-141129",
+  "thresholds": {
+    "review": 0.9482749785691114,
+    "block": 0.9482749785691114,
+    "chosen_on": "val",
+    "review_capacity_per_hour": 300.0,
+    "val_net_value_usd": 890548.05,
+    "val_reviews_per_hour": 0.0
+  },
+  "test": {
+    "rows": 82981,
+    "hours": 1.0,
+    "ap_vs_chargebacks": 0.7996,
+    "ap_vs_ground_truth": 0.9996,
+    "net_value_usd_per_hour": 1179122.15,
+    "reviews_per_hour": 0.0,
+    "blocks_per_hour": 14245.0,
+    "normal_blocked_rate": 5.5e-05,
+    "normal_reviewed_rate": 0.0,
+    "per_attack": {
+      "account_takeover": {
+        "txns": 319,
+        "blocked": 0.9875,
+        "blocked_or_reviewed": 0.9875,
+        "labelled_by_chargeback": 0.9687
+      },
+      "adaptive": {
+        "txns": 8971,
+        "blocked": 0.9961,
+        "blocked_or_reviewed": 0.9961,
+        "labelled_by_chargeback": 0.699
+      },
+      "card_testing": {
+        "txns": 2940,
+        "blocked": 0.9854,
+        "blocked_or_reviewed": 0.9854,
+        "labelled_by_chargeback": 0.602
+      },
+      "mule_ring": {
+        "txns": 2058,
+        "blocked": 0.9995,
+        "blocked_or_reviewed": 0.9995,
+        "labelled_by_chargeback": 0.9223
+      }
+    }
+  },
+  "data": {
+    "window_start_ms": 1797547060454,
+    "window_end_ms": 1797568660454,
+    "label_cutoff_ms": 1797602902574,
+    "label_source": "chargebacks arrived by label_cutoff (attack + dispute); live window: + analyst verdicts, unlabelled only if matured",
+    "point_in_time": "features joined at event_ts - 1 ms",
+    "splits_ms": {
+      "train": [
+        1797547060462,
+        1797595199923
+      ],
+      "val": [
+        1797561460525,
+        1797565060412
+      ],
+      "test": [
+        1797565060456,
+        1797568660394
+      ]
+    },
+    "split_rows": {
+      "train": 440570,
+      "val": 81033,
+      "test": 82981
+    },
+    "split_positives": {
+      "train": 77551,
+      "val": 8684,
+      "test": 10466
+    },
+    "txns_in_window": 4402467,
+    "positives_in_window": 57686,
+    "labels_pending_at_cutoff": 0,
+    "unlabelled_too_young_dropped": 0,
+    "rows": 491830,
+    "rows_dropped_same_ms_collision": 0,
+    "positives": 57686,
+    "negative_sample_rate": 0.1,
+    "join_s": 44.9,
+    "build_s": 47.8,
+    "live": {
+      "txns_in_window": 774726,
+      "positives_in_window": 39015,
+      "labels_pending_at_cutoff": 0,
+      "unlabelled_too_young_dropped": 0,
+      "rows": 112754,
+      "rows_dropped_same_ms_collision": 0,
+      "positives": 39015,
+      "negative_sample_rate": 0.1,
+      "join_s": 18.6,
+      "build_s": 19.6
+    },
+    "live_window_ms": [
+      1797591600000,
+      1797595200000
+    ]
+  }
+}

@@ -15,7 +15,7 @@ class FakeSim:
     def __init__(self):
         self.campaigns, self.tps = {}, 200.0
 
-    def launch(self, kind, overrides):
+    def launch(self, kind, overrides, start_level=0, hold=False):
         self.campaigns[kind] = FakeCampaign(kind, overrides)
         return self.campaigns[kind]
 

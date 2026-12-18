@@ -1,6 +1,7 @@
 """Train, pick thresholds, evaluate, register.
 
     python -m tripwire.training.train [--promote] [--start-ms ..] [--end-ms ..]   (make train)
+    ... --embeddings   adds the card sequence features (Phase 6; make embeddings first)
 
 Time splits only, oldest first: train | val (early stopping + threshold search) | test.
 Sample weights = sampling correction x class weight x cost weight:
@@ -24,12 +25,13 @@ import pandas as pd
 
 from tripwire.common.config import Config, get_config
 from tripwire.common.log import setup_logging
+from tripwire.embeddings import model as embeddings
 from tripwire.model import registry
 from tripwire.model.explain import shap_values
 from tripwire.model.features import (
     CATEGORICAL,
-    FEAST_FEATURES,
-    MODEL_FEATURES,
+    feast_features,
+    model_features,
     monotone_constraints,
 )
 from tripwire.model.policy import decide, fraud_cost
@@ -41,6 +43,9 @@ from tripwire.training import evaluate
 from tripwire.training.dataset import Dataset, build, load_analyst_labels, window_bounds
 
 log = logging.getLogger("tripwire.train")
+# Bump when a feature definition changes (a TTL, a transformation): the cached backfill
+# dataset is keyed on it. v2: card_device no longer expires (results/phase6.md).
+DATASET_SCHEMA = 2
 
 
 def split(ds: Dataset, cfg: Config) -> dict[str, np.ndarray]:
@@ -80,7 +85,7 @@ def fit(
     p.update(
         objective="binary",
         metric="average_precision",
-        monotone_constraints=monotone_constraints(),
+        monotone_constraints=monotone_constraints(list(x.columns)),
         monotone_constraints_method="advanced",
         verbose=-1,
         seed=7,
@@ -103,10 +108,15 @@ def git_commit() -> str:
         return "unknown"
 
 
-def cached_build(cfg: Config, start: int, end: int, cutoff: int) -> Dataset:
+def cached_build(
+    cfg: Config, start: int, end: int, cutoff: int, gru: embeddings.NumpyGRU | None = None
+) -> Dataset:
     """The backfill window's dataset, built once: its labels are final (no chargeback
     pending), so the 10-minute Feast join need not be repeated by every retrain."""
-    key = f"{start}-{end}-{cfg.training.negative_sample_rate}-{len(MODEL_FEATURES)}"
+    feats = model_features(gru)
+    key = f"v{DATASET_SCHEMA}-{start}-{end}-{cfg.training.negative_sample_rate}-{len(feats)}"
+    if gru is not None:
+        key += f"-{gru.version}"
     path = Path(cfg.feast.data_dir) / "cache" / f"dataset-{key}.parquet"
     if path.exists():
         df = pd.read_parquet(path)
@@ -114,9 +124,9 @@ def cached_build(cfg: Config, start: int, end: int, cutoff: int) -> Dataset:
         log.info("dataset from cache %s", path.name)
         meta = df[[c for c in df.columns if c.startswith("meta__")]]
         meta = meta.rename(columns=lambda c: c.removeprefix("meta__"))
-        x = df[MODEL_FEATURES].copy()
+        x = df[feats].copy()
         return Dataset(x, meta, (start, end), cutoff, {**stats, "cached": True})
-    ds = build(cfg, start, end, cutoff)
+    ds = build(cfg, start, end, cutoff, gru=gru)
     if ds.stats["labels_pending_at_cutoff"] == 0:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
@@ -141,6 +151,7 @@ def run(
     promote: bool,
     live_ms: tuple[int, int] | None = None,
     role: str | None = None,
+    gru: embeddings.NumpyGRU | None = None,
 ) -> dict[str, Any]:
     """Train on the backfill window, plus (retrain) a recent live window.
 
@@ -152,7 +163,7 @@ def run(
     wstart, wend = window_bounds(cfg)
     start, end = start_ms or wstart, end_ms or wend
     cutoff = int(time.time() * 1000)
-    ds = cached_build(cfg, start, end, cutoff)
+    ds = cached_build(cfg, start, end, cutoff, gru)
     masks = split(ds, cfg)
     if live_ms:
         live = build(
@@ -163,6 +174,7 @@ def run(
             seed=1,
             analyst=load_analyst_labels(cfg, cutoff),
             mature_before_ms=cutoff - int(cfg.labels.maturity_s * 1000),
+            gru=gru,
         )
         n_base = len(ds.meta)
         ds = add_live(ds, live)
@@ -206,12 +218,13 @@ def run(
         )
     }
     contrib = shap_values(booster, ds.x[te])
+    features = model_features(gru)
     importance = {
         "gain": dict(
-            zip(MODEL_FEATURES, booster.feature_importance("gain").round(1).tolist(), strict=True)
+            zip(features, booster.feature_importance("gain").round(1).tolist(), strict=True)
         ),
         "mean_abs_shap_test": dict(
-            zip(MODEL_FEATURES, np.abs(contrib[:, :-1]).mean(axis=0).round(4).tolist(), strict=True)
+            zip(features, np.abs(contrib[:, :-1]).mean(axis=0).round(4).tolist(), strict=True)
         ),
     }
     version = registry.new_version()
@@ -220,10 +233,11 @@ def run(
         "git_commit": git_commit(),
         "algorithm": "lightgbm",
         "lightgbm_version": lgb.__version__,
-        "features": MODEL_FEATURES,
-        "feast_features": FEAST_FEATURES,
+        "features": features,
+        "feast_features": feast_features(gru),
+        "embedding_version": gru.version if gru is not None else None,
         "categorical": CATEGORICAL,
-        "monotone_constraints": dict(zip(MODEL_FEATURES, monotone_constraints(), strict=True)),
+        "monotone_constraints": dict(zip(features, monotone_constraints(features), strict=True)),
         "params": cfg.training.params,
         "best_iteration": booster.best_iteration,
         "data": {
@@ -289,14 +303,22 @@ def main() -> None:
     ap.add_argument("--start-ms", type=int)
     ap.add_argument("--end-ms", type=int)
     ap.add_argument("--live-minutes", type=float, help="also train on the last N minutes live")
+    ap.add_argument("--live-until", help="end the live window here (ISO time), not now")
     ap.add_argument("--role", choices=["challenger"], help="register under this role")
+    ap.add_argument("--embeddings", action="store_true", help="add card sequence features")
     a = ap.parse_args()
     cfg = get_config()
+    gru = None
+    if a.embeddings:
+        gru = embeddings.load(Path(cfg.training.models_dir) / "embeddings")
+        if gru is None:
+            raise SystemExit("no embedding model: run make embeddings first")
     # Compact once, then hold off the stream processor's compaction while Feast reads.
     with reading_offline_store(Path(cfg.feast.data_dir) / "offline"):
         now = int(time.time() * 1000)
-        live = (now - int(a.live_minutes * 60_000), now) if a.live_minutes else None
-        out = run(cfg, a.start_ms, a.end_ms, a.promote, live, a.role)
+        until = int(pd.Timestamp(a.live_until).timestamp() * 1000) if a.live_until else now
+        live = (until - int(a.live_minutes * 60_000), until) if a.live_minutes else None
+        out = run(cfg, a.start_ms, a.end_ms, a.promote, live, a.role, gru)
     print(
         json.dumps(
             {

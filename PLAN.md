@@ -1,6 +1,6 @@
 # Tripwire: repo tree and phase plan
 
-Status: **approved 2026-12-17. Phase 5 complete** (see results/phase1.md – phase5.md).
+Status: **approved 2026-12-17. Phase 6 complete** (see results/phase1.md – phase6.md).
 
 ## 1. Decisions to approve first
 
@@ -19,6 +19,7 @@ Status: **approved 2026-12-17. Phase 5 complete** (see results/phase1.md – pha
 
 | D11 | Data scale (added in Phase 2) | 30-day profiles at live TPS | **Hot population**: 300k cardholders; live 200 TPS ≈ 58 txns/card/day; 30-day profile history at 1 txn/card/day (~9M events); training window = 4 h at the live rate | 30 days at 200–1000 TPS is 0.5–2.6 B events. Profile features (amount mean/std, top MCCs, active hours) are rate-independent; velocity features are trained on live-rate data so train and serve match. Approved 2026-12-17. |
 | D12 | Offline point-in-time join (added in Phase 5) | Feast offline store (file) | Feature definitions, TTLs, sources and the on-demand transformation stay in Feast; training and replay join with `pandas.merge_asof` over the same parquet (`features/offline_join.py`) | Feast's Dask join grows with (rows per key)², so a retrain with an attack in its window was OOM-killed at 12.1 GB. Same results on 12,000 real txns (19/19 features identical), 1.9 GB peak on the hour that OOM'd. Approved 2026-12-18. |
+| D13 | Sequence model training and serving (added in Phase 6) | PyTorch for Phase 6 | PyTorch (CPU wheel, uv group `torch`) trains the GRU on the host (`make embeddings`); the pusher and scorer run the same weights in numpy (one GRU cell step) | The image stays free of torch (the PyPI wheel brings several GB of CUDA libraries). `tests/unit/test_embeddings.py` checks numpy against torch's GRUCell. Needed network access to download.pytorch.org and download-r2.pytorch.org. |
 
 No other tools beyond the fixed stack. Pydantic comes with FastAPI; `httpx` is FastAPI's test client; `pyarrow` comes with Feast.
 
@@ -97,9 +98,10 @@ tripwire/
 │   ├── replay/replay.py           # offset reset by timestamp, backtest MODEL on a dedicated group
 │   ├── chaos/controller.py        # Redis latency injection, pause stream-processor, annotations
 │   └── embeddings/                # Phase 6
-│       ├── model.py               # GRU over last N txns: next MCC + amount bucket heads
-│       ├── train.py
-│       └── pusher.py              # async, off hot path: 16-dim embedding → Feast push
+│       ├── model.py               # GRU over a card's txns: next MCC + amount bucket heads; numpy cell
+│       ├── sequences.py           # fold all cards at once; offline card_embedding rows
+│       ├── train.py               # torch training (host), offline rows, online seed
+│       └── pusher.py              # async, off hot path: 16-dim state per card → Feast push
 ├── sql/
 │   ├── 001_decisions.sql          # decision log (model_version, thresholds, degraded, timestamps, reasons)
 │   ├── 002_labels.sql             # labels with source + arrival time
