@@ -1,0 +1,62 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env pytest -m integration -v 
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/tripwire/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/user/tripwire
+configfile: pyproject.toml
+testpaths: tests
+plugins: typeguard-4.7.0, anyio-4.16.0
+collecting ... collected 121 items / 80 deselected / 41 selected
+
+tests/integration/test_phase2.py::test_stream_keeps_up_with_simulator PASSED [  2%]
+tests/integration/test_phase2.py::test_parquet_landing PASSED            [  4%]
+tests/integration/test_phase2.py::test_malformed_goes_to_dlq PASSED      [  7%]
+tests/integration/test_phase2.py::test_chargeback_feeds_bloom PASSED     [  9%]
+tests/integration/test_phase2.py::test_card_testing_raises_velocity_and_merchant_spread PASSED [ 12%]
+tests/integration/test_phase2.py::test_mule_ring_raises_cards_per_device PASSED [ 14%]
+tests/integration/test_phase2.py::test_account_takeover_flags_new_device_and_amount PASSED [ 17%]
+tests/integration/test_phase2.py::test_attack_launch_annotated PASSED    [ 19%]
+tests/integration/test_phase2.py::test_backfill_point_in_time PASSED     [ 21%]
+tests/integration/test_phase2.py::test_stall_alert_fires_and_clears PASSED [ 24%]
+tests/integration/test_phase3.py::test_registry_folder_complete PASSED   [ 26%]
+tests/integration/test_phase3.py::test_champion_is_monotone_in_activity PASSED [ 29%]
+tests/integration/test_phase3.py::test_scorer_serves_the_champion PASSED [ 31%]
+tests/integration/test_phase3.py::test_score_endpoint_explains PASSED    [ 34%]
+tests/integration/test_phase3.py::test_decisions_carry_version_thresholds_reasons PASSED [ 36%]
+tests/integration/test_phase3.py::test_attacks_are_stopped_normal_traffic_flows PASSED [ 39%]
+tests/integration/test_phase3.py::test_decision_log_rows PASSED          [ 41%]
+tests/integration/test_phase3.py::test_scoring_p99_within_budget PASSED  [ 43%]
+tests/integration/test_phase3.py::test_deploy_annotation_for_champion PASSED [ 46%]
+tests/integration/test_phase4.py::test_labels_arrive_from_both_sources_with_configured_delays PASSED [ 48%]
+tests/integration/test_phase4.py::test_analysts_only_review_queued_decisions PASSED [ 51%]
+tests/integration/test_phase4.py::test_analyst_throughput_bounded_by_capacity PASSED [ 53%]
+tests/integration/test_phase4.py::test_ground_truth_recorded PASSED      [ 56%]
+tests/integration/test_phase4.py::test_cohort_pending_falls_as_labels_mature PASSED [ 58%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-sre] PASSED [ 60%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-ml] PASSED [ 63%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-business] PASSED [ 65%]
+tests/integration/test_phase4.py::test_attack_annotation_on_all_dashboards PASSED [ 68%]
+tests/integration/test_phase5.py::test_scorer_reports_psi_for_every_monitored_feature PASSED [ 70%]
+tests/integration/test_phase5.py::test_retrainer_and_shadow_scorer_are_up PASSED [ 73%]
+tests/integration/test_phase5.py::test_arms_race_drift_retrain_shadow_promotion_recorded PASSED [ 75%]
+tests/integration/test_phase5.py::test_shadow_decisions_cover_the_same_txns PASSED [ 78%]
+tests/integration/test_phase5.py::test_redis_latency_falls_back_to_rules_within_budget PASSED [ 80%]
+tests/integration/test_phase5.py::test_paused_stream_processor_puts_scorer_in_stale_mode PASSED [ 82%]
+tests/integration/test_phase5.py::test_replay_writes_backtest_rows PASSED [ 85%]
+tests/integration/test_stack.py::test_kafka_topics_exist PASSED          [ 87%]
+tests/integration/test_stack.py::test_redis_has_bloom_and_hll PASSED     [ 90%]
+tests/integration/test_stack.py::test_postgres_migrated PASSED           [ 92%]
+tests/integration/test_stack.py::test_prometheus_targets_up PASSED       [ 95%]
+tests/integration/test_stack.py::test_probe_reports_all_dependencies_up PASSED [ 97%]
+tests/integration/test_stack.py::test_grafana_provisioned_and_annotations_round_trip PASSED [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/tripwire/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========== 41 passed, 80 deselected, 1 warning in 522.38s (0:08:42) ===========

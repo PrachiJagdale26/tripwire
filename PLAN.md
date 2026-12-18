@@ -1,6 +1,6 @@
 # Tripwire: repo tree and phase plan
 
-Status: **approved 2026-12-17. Phase 3 complete** (see results/phase1.md – phase3.md).
+Status: **approved 2026-12-17. Phase 5 complete** (see results/phase1.md – phase5.md).
 
 ## 1. Decisions to approve first
 

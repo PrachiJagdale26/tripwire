@@ -82,3 +82,17 @@ def test_compaction_merges_old_files_only(tmp_path):
     (tmp_path / TRAINING_LOCK).touch()
     assert compact(tmp_path, min_age_s=0) == {}, "paused while training reads the store"
     assert not list(d.glob(".*")), "no temp files left behind"
+
+
+def test_compaction_remerges_small_merged_files(tmp_path):
+    d = tmp_path / "card_velocity"
+    d.mkdir()
+    for i in range(2):
+        pd.DataFrame({"x": [i]}).to_parquet(d / f"live-{100 + i}-a{i}.parquet")
+    compact(tmp_path, min_age_s=0)
+    for i in range(2):
+        pd.DataFrame({"x": [10 + i]}).to_parquet(d / f"live-{200 + i}-b{i}.parquet")
+    assert compact(tmp_path, min_age_s=0) == {"card_velocity": 3}
+    files = list(d.glob("*.parquet"))
+    assert len(files) == 1 and files[0].name.startswith("live-c-100-201-")
+    assert sorted(pd.read_parquet(files[0])["x"]) == [0, 1, 10, 11]

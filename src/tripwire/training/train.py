@@ -34,10 +34,11 @@ from tripwire.model.features import (
 )
 from tripwire.model.policy import decide, fraud_cost
 from tripwire.model.thresholds import search
-from tripwire.stream.sinks import TRAINING_LOCK
+from tripwire.monitoring.drift import DRIFT_FEATURES, reference
+from tripwire.stream.sinks import reading_offline_store
 from tripwire.stream.windows import HOUR
 from tripwire.training import evaluate
-from tripwire.training.dataset import Dataset, build, window_bounds
+from tripwire.training.dataset import Dataset, build, load_analyst_labels, window_bounds
 
 log = logging.getLogger("tripwire.train")
 
@@ -102,13 +103,75 @@ def git_commit() -> str:
         return "unknown"
 
 
-def run(cfg: Config, start_ms: int | None, end_ms: int | None, promote: bool) -> dict[str, Any]:
+def cached_build(cfg: Config, start: int, end: int, cutoff: int) -> Dataset:
+    """The backfill window's dataset, built once: its labels are final (no chargeback
+    pending), so the 10-minute Feast join need not be repeated by every retrain."""
+    key = f"{start}-{end}-{cfg.training.negative_sample_rate}-{len(MODEL_FEATURES)}"
+    path = Path(cfg.feast.data_dir) / "cache" / f"dataset-{key}.parquet"
+    if path.exists():
+        df = pd.read_parquet(path)
+        stats = json.loads(path.with_suffix(".json").read_text())
+        log.info("dataset from cache %s", path.name)
+        meta = df[[c for c in df.columns if c.startswith("meta__")]]
+        meta = meta.rename(columns=lambda c: c.removeprefix("meta__"))
+        x = df[MODEL_FEATURES].copy()
+        return Dataset(x, meta, (start, end), cutoff, {**stats, "cached": True})
+    ds = build(cfg, start, end, cutoff)
+    if ds.stats["labels_pending_at_cutoff"] == 0:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        meta = ds.meta.reset_index(drop=True).add_prefix("meta__")  # x has "amount" too
+        pd.concat([ds.x.reset_index(drop=True), meta], axis=1).to_parquet(tmp, index=False)
+        path.with_suffix(".json").write_text(json.dumps(ds.stats))
+        tmp.rename(path)
+    return ds
+
+
+def add_live(base: Dataset, live: Dataset) -> Dataset:
+    x = pd.concat([base.x, live.x], ignore_index=True)
+    meta = pd.concat([base.meta, live.meta], ignore_index=True)
+    stats = {**base.stats, "live": live.stats, "live_window_ms": list(live.window)}
+    return Dataset(x, meta, base.window, live.label_cutoff_ms, stats)
+
+
+def run(
+    cfg: Config,
+    start_ms: int | None,
+    end_ms: int | None,
+    promote: bool,
+    live_ms: tuple[int, int] | None = None,
+    role: str | None = None,
+) -> dict[str, Any]:
+    """Train on the backfill window, plus (retrain) a recent live window.
+
+    Splits stay on the backfill window: val (early stopping, thresholds) and test
+    (regression report) have final labels. Live rows only ever join the training split;
+    how well the model does on live traffic is measured in shadow, against what it sees.
+    """
     t0 = time.perf_counter()
     wstart, wend = window_bounds(cfg)
     start, end = start_ms or wstart, end_ms or wend
     cutoff = int(time.time() * 1000)
-    ds = build(cfg, start, end, cutoff)
+    ds = cached_build(cfg, start, end, cutoff)
     masks = split(ds, cfg)
+    if live_ms:
+        live = build(
+            cfg,
+            live_ms[0],
+            live_ms[1],
+            cutoff,
+            seed=1,
+            analyst=load_analyst_labels(cfg, cutoff),
+            mature_before_ms=cutoff - int(cfg.labels.maturity_s * 1000),
+        )
+        n_base = len(ds.meta)
+        ds = add_live(ds, live)
+        is_live = np.arange(len(ds.meta)) >= n_base
+        masks = {k: np.r_[m, np.zeros(len(live.meta), bool)] for k, m in masks.items()}
+        masks["train"] = masks["train"] | is_live
+    # PSI baseline: the traffic this model was fit to. A retrained model is compared with
+    # the recent live window, so the attack it was retrained on is not "drift" any more.
+    ref = is_live if live_ms else masks["test"]
     y = ds.meta["label"].to_numpy()
     tw = training_weights(ds.meta, cfg)
     sw = ds.meta["sample_weight"].to_numpy()
@@ -167,7 +230,8 @@ def run(cfg: Config, start_ms: int | None, end_ms: int | None, promote: bool) ->
             "window_start_ms": start,
             "window_end_ms": end,
             "label_cutoff_ms": cutoff,
-            "label_source": "chargebacks arrived by label_cutoff (attack + dispute)",
+            "label_source": "chargebacks arrived by label_cutoff (attack + dispute)"
+            + ("; live window: + analyst verdicts, unlabelled only if matured" if live_ms else ""),
             "point_in_time": "features joined at event_ts - 1 ms",
             "splits_ms": {
                 k: [int(ds.meta["event_ts_ms"][m].min()), int(ds.meta["event_ts_ms"][m].max())]
@@ -190,6 +254,18 @@ def run(cfg: Config, start_ms: int | None, end_ms: int | None, promote: bool) ->
             "val_reviews_per_hour": round(found.reviews_per_hour, 1),
         },
         "metrics": metrics,
+        "drift_reference": reference(
+            {
+                **{
+                    f: ds.x[f][ref].to_numpy(dtype="float64")
+                    for f in DRIFT_FEATURES
+                    if f != "score"
+                },
+                "score": scores[ref],
+            },
+            sw[ref],
+        ),
+        "drift_reference_rows": "live window" if live_ms else "test split",
         "timings_s": {
             "dataset": ds.stats["build_s"],
             "train": round(train_s, 1),
@@ -200,6 +276,8 @@ def run(cfg: Config, start_ms: int | None, end_ms: int | None, promote: bool) ->
     registry.save(root, version, booster, manifest, importance)
     if promote or registry.pointers(root).get("champion") is None:
         registry.set_role(root, "champion", version, "train.py")
+    elif role:
+        registry.set_role(root, role, version, "train.py")
     log.info("registered %s: %s", version, json.dumps(metrics["test"], default=str))
     return {"version": version, **manifest}
 
@@ -210,15 +288,15 @@ def main() -> None:
     ap.add_argument("--promote", action="store_true", help="make this model the champion")
     ap.add_argument("--start-ms", type=int)
     ap.add_argument("--end-ms", type=int)
+    ap.add_argument("--live-minutes", type=float, help="also train on the last N minutes live")
+    ap.add_argument("--role", choices=["challenger"], help="register under this role")
     a = ap.parse_args()
     cfg = get_config()
-    # Pause the stream processor's compaction: it deletes files Feast may be reading.
-    lock = Path(cfg.feast.data_dir) / "offline" / TRAINING_LOCK
-    lock.touch()
-    try:
-        out = run(cfg, a.start_ms, a.end_ms, a.promote)
-    finally:
-        lock.unlink(missing_ok=True)
+    # Compact once, then hold off the stream processor's compaction while Feast reads.
+    with reading_offline_store(Path(cfg.feast.data_dir) / "offline"):
+        now = int(time.time() * 1000)
+        live = (now - int(a.live_minutes * 60_000), now) if a.live_minutes else None
+        out = run(cfg, a.start_ms, a.end_ms, a.promote, live, a.role)
     print(
         json.dumps(
             {

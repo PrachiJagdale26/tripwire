@@ -1,0 +1,46 @@
+docker compose run --rm --no-deps -v ./models:/app/models init \
+  python -m tripwire.replay.replay --from 2026-12-18T10:35:00Z --minutes 10 \
+  --model m20261218-104826
+ Container tripwire-init-run-8a49fce02c5c Creating 
+ Container tripwire-init-run-8a49fce02c5c Created 
+2026-12-18 11:03:32,881 INFO tripwire.replay replay-m20261218-104826-1797591811: 129823 txns read from Kafka in 1.6s
+2026-12-18 11:03:41,259 INFO tripwire.stream.sinks compacted before reading: {'card_device': 7, 'card_velocity': 7, 'chargebacks': 7, 'device_graph': 7, 'transactions': 7}
+2026-12-18 11:03:41,989 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 11:03:41,997 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 11:03:41,999 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 11:03:42,001 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 11:03:42,019 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 11:03:42,021 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 11:06:33,870 INFO tripwire.training.dataset joined 129823 rows in 171.9s
+{
+  "run_id": "replay-m20261218-104826-1797591811",
+  "model_version": "m20261218-104826",
+  "window": [
+    "2026-12-18T10:35:00+00:00",
+    "2026-12-18T10:45:00+00:00"
+  ],
+  "txns_read": 129823,
+  "rows_dropped_same_ms_collision": 0,
+  "rows": 129823,
+  "flagged": 8961,
+  "blocked": 8961,
+  "decided_live": 129823,
+  "agreement_with_live": 0.9311,
+  "live_degraded": 50,
+  "labelled_fraud": 5678,
+  "labelled_fraud_caught": {
+    "backtest": 5582,
+    "live": 42
+  },
+  "per_attack_ground_truth": {
+    "adaptive": {
+      "txns": 9058,
+      "backtest_caught": 8951,
+      "live_caught": 54
+    }
+  },
+  "seconds": {
+    "kafka_read": 1.6,
+    "features_and_score": 181.7
+  }
+}

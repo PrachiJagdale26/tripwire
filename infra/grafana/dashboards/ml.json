@@ -129,7 +129,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (version, review, block) (tripwire_model_info)",
+          "expr": "max by (version, review, block) (tripwire_model_info{role=\"champion\"})",
           "legendFormat": "{{version}} \u00b7 review \u2265 {{review}} \u00b7 block \u2265 {{block}}",
           "instant": true
         }
@@ -185,7 +185,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (decision) (rate(tripwire_decisions_total[1m]))",
+          "expr": "sum by (decision) (rate(tripwire_decisions_total{job=\"scorer\"}[1m]))",
           "legendFormat": "{{decision}}"
         }
       ],
@@ -229,7 +229,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_score_bucket[1m])))",
+          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_score_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p50"
         },
         {
@@ -238,7 +238,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_score_bucket[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_score_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p99"
         },
         {
@@ -247,7 +247,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.999, sum by (le, job) (rate(tripwire_score_bucket[1m])))",
+          "expr": "histogram_quantile(0.999, sum by (le, job) (rate(tripwire_score_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p99.9"
         }
       ],
@@ -273,19 +273,242 @@
       "id": 4
     },
     {
-      "type": "text",
-      "title": "",
-      "options": {
-        "mode": "markdown",
-        "content": "Labels are delayed: a cohort's precision/recall is provisional until its pending % reaches 0 (30 min). PSI drift and champion vs shadow land in **Phase 5**."
-      },
+      "type": "row",
+      "title": "Drift, retraining and shadow (the adaptive attacker's arms race)",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 7,
         "w": 24,
-        "h": 2
+        "h": 1
       },
       "id": 5
+    },
+    {
+      "type": "timeseries",
+      "title": "PSI: live traffic (last 10 min) vs the champion's first 10 min live",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "tripwire_feature_psi",
+          "legendFormat": "{{feature}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(0.2)",
+          "legendFormat": "drift alert"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Adaptive attack caught (REVIEW or BLOCK), champion vs challenger, per minute",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT date_trunc('minute', d.decided_ts) AS time, 'champion' AS metric, avg((d.decision <> 'ALLOW')::int) AS value FROM decisions d JOIN ground_truth g USING (txn_id) WHERE $__timeFilter(d.decided_ts) AND g.attack_type = 'adaptive' GROUP BY 1 UNION ALL SELECT date_trunc('minute', s.decided_ts), 'challenger ' || s.model_version, avg((s.decision <> 'ALLOW')::int) FROM shadow_decisions s JOIN ground_truth g USING (txn_id) WHERE $__timeFilter(s.decided_ts) AND g.attack_type = 'adaptive' GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Adaptive attacker level and retrainer state",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_sim_adaptive_level)",
+          "legendFormat": "attacker level"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_retrainer_state{state=\"waiting_for_labels\"}) * 1",
+          "legendFormat": "waiting"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_retrainer_state{state=\"training\"}) * 2",
+          "legendFormat": "training"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_retrainer_state{state=\"shadow\"}) * 3",
+          "legendFormat": "shadow"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 8,
+        "h": 7
+      },
+      "id": 8
+    },
+    {
+      "type": "table",
+      "title": "Model events (drift, retrain, promotion)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT at AS time, event, model_version, coalesce(detail->>'why', detail->>'psi', '') AS detail FROM model_events WHERE $__timeFilter(at) ORDER BY at DESC LIMIT 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 16,
+        "w": 16,
+        "h": 7
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "Backtests (make replay)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT created_at AS time, model_version, from_ts, rows, summary->>'flagged' AS flagged, summary->>'agreement_with_live' AS agreement_with_live, summary->'labelled_fraud_caught'->>'backtest' AS fraud_caught_backtest, summary->'labelled_fraud_caught'->>'live' AS fraud_caught_live FROM backtest_runs ORDER BY created_at DESC LIMIT 10"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 24,
+        "h": 6
+      },
+      "id": 10
     },
     {
       "type": "row",
@@ -294,11 +517,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 29,
         "w": 24,
         "h": 1
       },
-      "id": 6
+      "id": 11
     },
     {
       "type": "timeseries",
@@ -335,11 +558,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 30,
         "w": 14,
         "h": 9
       },
-      "id": 7
+      "id": 12
     },
     {
       "type": "timeseries",
@@ -383,11 +606,11 @@
       },
       "gridPos": {
         "x": 14,
-        "y": 10,
+        "y": 30,
         "w": 10,
         "h": 9
       },
-      "id": 8
+      "id": 13
     },
     {
       "type": "table",
@@ -418,11 +641,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 39,
         "w": 24,
         "h": 9
       },
-      "id": 9
+      "id": 14
     },
     {
       "type": "timeseries",
@@ -457,11 +680,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 28,
+        "y": 48,
         "w": 12,
         "h": 7
       },
-      "id": 10
+      "id": 15
     },
     {
       "type": "timeseries",
@@ -496,11 +719,11 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 28,
+        "y": 48,
         "w": 12,
         "h": 7
       },
-      "id": 11
+      "id": 16
     }
   ]
 }

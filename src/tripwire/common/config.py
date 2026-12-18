@@ -155,6 +155,26 @@ class ScorerConfig(BaseModel):
     metrics_port: int = 8000
     max_batch: int = 50
     log_flush_s: float = 1.0
+    fetch_budget_ms: float = 25
+    breaker_trip_after: int = 3
+    breaker_cooldown_s: float = 5
+    stale_lag_messages: int = 2000
+    drift_window_s: int = 600
+    drift_baseline_s: int = 600
+
+
+class RetrainConfig(BaseModel):
+    prometheus_url: str = "http://prometheus:9090"
+    psi_threshold: float = 0.2
+    label_wait_s: float = 600
+    live_minutes: float = 60
+    shadow_min_s: float = 2100
+    shadow_max_s: float = 3600
+    min_labelled_fraud: int = 30
+    min_gain_usd: float = 0
+    cooldown_s: float = 900
+    api_port: int = 8003
+    metrics_port: int = 8000
 
 
 class Config(BaseModel):
@@ -173,6 +193,7 @@ class Config(BaseModel):
     scorer: ScorerConfig = Field(default_factory=ScorerConfig)
     analysts: AnalystConfig = Field(default_factory=AnalystConfig)
     labels: LabelsConfig = Field(default_factory=LabelsConfig)
+    retrain: RetrainConfig = Field(default_factory=RetrainConfig)
 
 
 def apply_env_overrides(raw: dict[str, Any], env: dict[str, str]) -> dict[str, Any]:

@@ -577,7 +577,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p50"
         },
         {
@@ -586,7 +586,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p95"
         },
         {
@@ -595,7 +595,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p99"
         },
         {
@@ -643,7 +643,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, stage) (rate(tripwire_scorer_stage_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le, stage) (rate(tripwire_scorer_stage_seconds_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "{{stage}}"
         }
       ],
@@ -682,7 +682,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_decision_e2e_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_decision_e2e_seconds_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p50"
         },
         {
@@ -691,7 +691,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_decision_e2e_seconds_bucket[1m])))",
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_decision_e2e_seconds_bucket{job=\"scorer\"}[1m])))",
           "legendFormat": "p99"
         },
         {
@@ -783,11 +783,53 @@
       "id": 15
     },
     {
-      "type": "text",
-      "title": "",
+      "type": "timeseries",
+      "title": "Latency SLO burn rate (SLO: 99 % of txns < 50 ms)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(1 - sum(rate(tripwire_scorer_latency_seconds_bucket{job=\"scorer\",le=\"0.05\"}[5m])) / sum(rate(tripwire_scorer_latency_seconds_count{job=\"scorer\"}[5m]))) / 0.01",
+          "legendFormat": "burn 5m"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(1 - sum(rate(tripwire_scorer_latency_seconds_bucket{job=\"scorer\",le=\"0.05\"}[1h])) / sum(rate(tripwire_scorer_latency_seconds_count{job=\"scorer\"}[1h]))) / 0.01",
+          "legendFormat": "burn 1h"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(14.4)",
+          "legendFormat": "page: 14.4x for 5m (and 1x for 1h)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
       "options": {
-        "mode": "markdown",
-        "content": "Error-budget burn and degraded-mode (rules fallback) rate land here in **Phase 5**."
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
       },
       "gridPos": {
         "x": 12,
@@ -799,7 +841,7 @@
     },
     {
       "type": "row",
-      "title": "Probe",
+      "title": "Degraded modes (chaos: Redis latency, stream processor paused)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -809,6 +851,168 @@
         "h": 1
       },
       "id": 17
+    },
+    {
+      "type": "timeseries",
+      "title": "Degraded decisions (share of all)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (reason) (rate(tripwire_degraded_decisions_total[1m])) / scalar(sum(rate(tripwire_decisions_total{job=\"scorer\"}[1m])))",
+          "legendFormat": "{{reason}}"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(0)",
+          "legendFormat": "none"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 30
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 8,
+        "h": 7
+      },
+      "id": 18
+    },
+    {
+      "type": "timeseries",
+      "title": "Breaker and staleness",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_scorer_breaker_open)",
+          "legendFormat": "breaker open"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_scorer_features_stale)",
+          "legendFormat": "features stale"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 38,
+        "w": 8,
+        "h": 7
+      },
+      "id": 19
+    },
+    {
+      "type": "timeseries",
+      "title": "Feature fetch misses and stream lag seen by the scorer",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (why) (rate(tripwire_scorer_fetch_failures_total[1m])) or vector(0)",
+          "legendFormat": "fetch {{why}}/s"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(tripwire_scorer_seen_stream_lag_messages)",
+          "legendFormat": "stream lag (msgs)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 38,
+        "w": 8,
+        "h": 7
+      },
+      "id": 20
+    },
+    {
+      "type": "row",
+      "title": "Probe",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 45,
+        "w": 24,
+        "h": 1
+      },
+      "id": 21
     },
     {
       "type": "timeseries",
@@ -852,11 +1056,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 38,
+        "y": 46,
         "w": 24,
         "h": 7
       },
-      "id": 18
+      "id": 22
     }
   ]
 }

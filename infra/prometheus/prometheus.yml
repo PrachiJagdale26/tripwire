@@ -20,4 +20,7 @@ scrape_configs:
     static_configs: [{targets: ["analyst-sim:8000"]}]
   - job_name: label-joiner
     static_configs: [{targets: ["label-joiner:8000"]}]
-  # Phase 5: shadow-scorer
+  - job_name: shadow-scorer     # same metric names as scorer: filter on job
+    static_configs: [{targets: ["shadow-scorer:8000"]}]
+  - job_name: retrainer
+    static_configs: [{targets: ["retrainer:8000"]}]

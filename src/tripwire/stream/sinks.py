@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
+import logging
 import os
 import time
 import uuid
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -108,16 +112,33 @@ class ParquetSink:
 
 
 TRAINING_LOCK = ".training.lock"
+MERGED_MAX_BYTES = 200 * 2**20
 LOCK_STALE_S = 3 * 3600
 
 
 def training_active(root: Path) -> bool:
-    """True while `make train` is reading the store (its lock file is fresh)."""
-    lock = root / TRAINING_LOCK
-    return lock.exists() and time.time() - lock.stat().st_mtime < LOCK_STALE_S
+    """True while a training run or replay is reading the store (a fresh lock file)."""
+    now = time.time()
+    return any(now - f.stat().st_mtime < LOCK_STALE_S for f in root.glob(f"{TRAINING_LOCK}*"))
 
 
-def compact(root: Path, min_age_s: float = 60) -> dict[str, int]:
+@contextlib.contextmanager
+def reading_offline_store(root: Path) -> Iterator[None]:
+    """Hold off the stream processor's compaction while Feast reads the files, after
+    compacting once ourselves: Feast re-reads every file per join, so a compact store
+    makes the read faster (results/phase4.md, phase5.md)."""
+    lock = root / f"{TRAINING_LOCK}.{os.getpid()}"
+    lock.touch()
+    try:
+        merged = compact(root, ignore_locks=True)
+        if merged:
+            logging.getLogger(__name__).info("compacted before reading: %s", merged)
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def compact(root: Path, min_age_s: float = 60, ignore_locks: bool = False) -> dict[str, int]:
     """Merge each dataset's small live-*.parquet files into one live-c-*.parquet.
 
     Feast's file offline store reads every file on every join, and the sink adds one per
@@ -126,19 +147,30 @@ def compact(root: Path, min_age_s: float = 60) -> dict[str, int]:
     in between may see a row twice, which the point-in-time join tolerates (same values).
     """
     merged: dict[str, int] = {}
-    if training_active(root):
+    if not ignore_locks and training_active(root):
         return merged
+    # One compactor at a time across processes (stream processor, train, replay share
+    # the directory through a bind mount on one host).
+    with open(root / ".compact.lock", "w") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        return _compact(root, min_age_s, merged)
+
+
+def _compact(root: Path, min_age_s: float, merged: dict[str, int]) -> dict[str, int]:
     cutoff = time.time() - min_age_s
     for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        # small files plus earlier merges below MERGED_MAX_BYTES (tiered: big ones stay)
         files = sorted(
             f
             for f in d.glob("live-*.parquet")
-            if not f.name.startswith("live-c-") and f.stat().st_mtime < cutoff
+            if f.stat().st_mtime < cutoff
+            and (not f.name.startswith("live-c-") or f.stat().st_size < MERGED_MAX_BYTES)
         )
         if len(files) < 2:
             continue
         df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
-        first, last = files[0].name.split("-")[1], files[-1].name.split("-")[1]
+        stamps = [f.name.removeprefix("live-c-").removeprefix("live-").split("-") for f in files]
+        first, last = min(x[0] for x in stamps), max(x[-2] if len(x) > 2 else x[0] for x in stamps)
         out = d / f"live-c-{first}-{last}-{uuid.uuid4().hex[:6]}.parquet"
         tmp = d / f".{out.name}.tmp"  # dot-files are skipped by Feast's directory scan
         df.to_parquet(tmp, index=False)

@@ -62,15 +62,21 @@ def load_txns(data: Path, start_ms: int, end_ms: int) -> pa.Table:
     return pa.concat_tables(parts)
 
 
+def _arrivals(df: pd.DataFrame) -> pd.DataFrame:
+    """txn_id + arrival time. The backfill file calls it event_ts_ms; the stream
+    processor's live chargeback files call it chargeback_ts_ms."""
+    ts = "chargeback_ts_ms" if "chargeback_ts_ms" in df else "event_ts_ms"
+    return df[["txn_id", ts]].rename(columns={ts: "label_ts_ms"}).astype({"label_ts_ms": "int64"})
+
+
 def load_labels(data: Path, cutoff_ms: int) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(arrived by the cutoff, still pending). Pending ones exist only in the simulator's
     future-dated label files; they are counted for reporting, never used as labels."""
     files = glob.glob(str(data / "labels" / "*.parquet")) + glob.glob(
         str(data / "offline" / "chargebacks" / "*.parquet")
     )
-    lb = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
-    lb = lb.sort_values("event_ts_ms").drop_duplicates("txn_id")
-    lb = lb[["txn_id", "event_ts_ms"]].rename(columns={"event_ts_ms": "label_ts_ms"})
+    lb = pd.concat([_arrivals(pd.read_parquet(f)) for f in files], ignore_index=True)
+    lb = lb.sort_values("label_ts_ms").drop_duplicates("txn_id")
     return lb[lb["label_ts_ms"] <= cutoff_ms], lb[lb["label_ts_ms"] > cutoff_ms]
 
 
@@ -113,11 +119,44 @@ def _join(store: FeatureStore, part: pd.DataFrame, depth: int = 0) -> pd.DataFra
     return df
 
 
-def build(cfg: Config, start_ms: int, end_ms: int, label_cutoff_ms: int, seed: int = 0) -> Dataset:
+def load_analyst_labels(cfg: Config, cutoff_ms: int) -> pd.DataFrame:
+    """Analyst verdicts that had arrived by the cutoff (Postgres `labels`, source=analyst)."""
+    import psycopg
+
+    with psycopg.connect(cfg.postgres.dsn()) as conn:
+        rows = conn.execute(
+            "SELECT txn_id, (extract(epoch FROM label_ts) * 1000)::bigint, is_fraud"
+            " FROM labels WHERE source = 'analyst' AND label_ts <= to_timestamp(%s / 1000.0)",
+            (cutoff_ms,),
+        ).fetchall()
+    return pd.DataFrame(rows, columns=["txn_id", "label_ts_ms", "is_fraud"])
+
+
+def build(
+    cfg: Config,
+    start_ms: int,
+    end_ms: int,
+    label_cutoff_ms: int,
+    seed: int = 0,
+    analyst: pd.DataFrame | None = None,
+    mature_before_ms: int | None = None,
+) -> Dataset:
+    """Point-in-time training rows for txns in [start_ms, end_ms).
+
+    Labels: chargebacks arrived by `label_cutoff_ms`, plus analyst verdicts if given
+    (analyst fraud = positive). With `mature_before_ms` (live windows, whose chargeback
+    window is still open), an unlabelled txn is only a negative if it happened before
+    that time or an analyst cleared it; younger unlabelled txns are left out, not guessed.
+    """
     data = Path(cfg.feast.data_dir)
     t0 = time.perf_counter()
     table = load_txns(data, start_ms, end_ms)
     labels, pending = load_labels(data, label_cutoff_ms)
+    cleared = pa.array([], type=pa.string())
+    if analyst is not None and len(analyst):
+        fraud = analyst[analyst["is_fraud"]][["txn_id", "label_ts_ms"]]
+        labels = pd.concat([labels, fraud]).sort_values("label_ts_ms").drop_duplicates("txn_id")
+        cleared = pa.array(analyst.loc[~analyst["is_fraud"], "txn_id"], type=pa.string())
     ids = table.column("txn_id")
     # Typed explicitly: an empty pandas column becomes a `null` Arrow array, which is_in rejects.
     pos_ids = pa.array(labels["txn_id"], type=pa.string())
@@ -129,7 +168,16 @@ def build(cfg: Config, start_ms: int, end_ms: int, label_cutoff_ms: int, seed: i
     # Sampling happens on the Arrow table, before anything becomes Python objects.
     rate = cfg.training.negative_sample_rate
     rng = np.random.default_rng(seed)
-    keep = is_pos | (rng.random(table.num_rows) < rate)
+    neg_ok = np.ones(table.num_rows, dtype=bool)
+    if mature_before_ms is not None:
+        col = table.column("event_timestamp")
+        ms = pc.cast(col, pa.timestamp("ms", tz=col.type.tz), safe=False)
+        ts_ms = pc.cast(ms, pa.int64()).to_numpy(zero_copy_only=False)
+        neg_ok = (ts_ms < mature_before_ms) | pc.is_in(ids, value_set=cleared).to_numpy(
+            zero_copy_only=False
+        )
+    immature = int((~is_pos & ~neg_ok).sum())
+    keep = is_pos | (neg_ok & (rng.random(table.num_rows) < rate))
     n_all, pos_all = table.num_rows, int(is_pos.sum())
     tx = table.filter(pa.array(keep)).to_pandas()
     del table
@@ -166,6 +214,7 @@ def build(cfg: Config, start_ms: int, end_ms: int, label_cutoff_ms: int, seed: i
         "txns_in_window": n_all,
         "positives_in_window": pos_all,
         "labels_pending_at_cutoff": pending_in_window,
+        "unlabelled_too_young_dropped": immature,
         "rows": len(tx),
         "rows_dropped_same_ms_collision": dropped,
         "positives": int(tx["label"].sum()),

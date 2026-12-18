@@ -6,15 +6,14 @@ account_takeover  an existing card on a NEW device, in another city, buying high
                   goods at odd hours -> is_new_device, amount_zscore, hour_deviation
 mule_ring         many cards funnelled through a handful of shared devices into
                   money transfers   -> cards_per_device_24h, compromised-device Bloom
-adaptive          starts mid-size; each time its block rate crosses a threshold it
-                  lowers amounts, slows down and spreads across more merchants
-                                    -> forces drift detection and retraining (Phase 5)
+adaptive          reads its own decisions and climbs LADDER: each time 30 % of its
+                  txns are caught it removes one more signal (amount, shared devices,
+                  velocity, new device) -> forces drift detection and retraining
 """
 
 from __future__ import annotations
 
 import itertools
-from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -33,32 +32,58 @@ ATTACK_TYPES = ("card_testing", "account_takeover", "mule_ring", "adaptive")
 ONLINE_MCCS = np.flatnonzero(MCC_ONLINE)
 SHOPPING_ONLINE = np.setdiff1d(ONLINE_MCCS, [MCC_INDEX[4829]])  # online, excluding transfers
 _counter = itertools.count(1)
+ADAPTIVE_WIDE_CARDS = 2000
+
+
+# Each level keeps everything before it and removes one more signal the model relies on.
+LADDER = (
+    "baseline",  # shared attacker devices, $25-90, 80 cards, 30 merchants
+    "small_amounts",  # amounts x0.3: below amount_zscore / amount_ratio alarms
+    "device_per_card",  # a fresh device per stolen card: cards_per_device_24h -> 1
+    "low_and_slow",  # spread over 2,000 stolen cards: per-card velocity near normal
+    "spoofed_device",  # replay each victim's own device fingerprint: is_new_device -> 0
+)
 
 
 @dataclass
 class AdaptivePolicy:
-    """Pure adaptation logic: feed it decisions on the attacker's own txns."""
+    """Pure adaptation logic: feed it the decisions on the attacker's own txns.
 
-    amount_scale: float = 1.0
-    rate_scale: float = 1.0
-    merchant_spread: int = 30
+    The attacker sees a txn as caught when it is declined or held (BLOCK or REVIEW).
+    It climbs one rung when at least `block_threshold` of the decisions since its last
+    change were caught, but no faster than every `min_interval_s`, so each level is
+    visible long enough to measure.
+    """
+
     level: int = 0
-    window: deque[bool] = field(default_factory=lambda: deque(maxlen=50))
     block_threshold: float = 0.3
-    min_observations: int = 20
+    min_observations: int = 40
+    min_interval_s: float = 45.0
+    caught: int = 0
+    seen: int = 0
+    changed_at: float = float("-inf")
 
-    def observe(self, blocked: bool) -> bool:
-        """Record one decision; return True if the attacker adapted."""
-        self.window.append(blocked)
-        if len(self.window) < self.min_observations:
+    @property
+    def name(self) -> str:
+        return LADDER[self.level]
+
+    @property
+    def amount_scale(self) -> float:
+        return 0.3 if self.level >= 1 else 1.0
+
+    def observe(self, caught: bool, now_s: float) -> bool:
+        """Record one decision; return True if the attacker moved up a level."""
+        self.seen += 1
+        self.caught += caught
+        if self.level >= len(LADDER) - 1 or self.seen < self.min_observations:
             return False
-        if sum(self.window) / len(self.window) <= self.block_threshold or self.level >= 6:
+        if now_s - self.changed_at < self.min_interval_s:
+            return False
+        if self.caught / self.seen < self.block_threshold:
             return False
         self.level += 1
-        self.amount_scale = max(0.05, self.amount_scale * 0.6)
-        self.rate_scale = max(0.15, self.rate_scale * 0.7)
-        self.merchant_spread = min(2000, self.merchant_spread * 2)
-        self.window.clear()
+        self.caught = self.seen = 0
+        self.changed_at = now_s
         return True
 
 
@@ -98,8 +123,7 @@ class Campaign:
         return not self.stopped and self.start_ms <= now_ms < self.end_ms
 
     def rate(self) -> float:
-        scale = self.policy.rate_scale if self.policy else 1.0
-        return self.params.rate_per_s * scale
+        return self.params.rate_per_s
 
     def generate(self, now_ms: int, dt_s: float) -> list[dict[str, Any]]:
         if not self.active(now_ms):
@@ -180,10 +204,19 @@ class Campaign:
 
     def _adaptive(self, n: int, ts: np.ndarray) -> list[dict[str, Any]]:
         assert self.policy is not None
+        level = self.policy.level
+        if level >= 3 and len(self.victims) < ADAPTIVE_WIDE_CARDS:
+            # low and slow: buy more stolen cards so each one is used rarely
+            self.victims = self.rng.choice(self.pop.n_cards, ADAPTIVE_WIDE_CARDS, replace=False)
         cards = self.victims[self.rng.integers(0, len(self.victims), n)]
-        merchant, mcc = self._online_merchants(n, self.policy.merchant_spread)
+        merchant, mcc = self._online_merchants(n, 400 if level >= 3 else 30)
         amount = self.rng.uniform(25, 90, n) * self.policy.amount_scale
-        dev = self.devices[self.rng.integers(0, len(self.devices), n)]
+        if level >= 4:
+            dev = self.pop.device_id(cards, np.zeros(n, int))  # the victim's own device
+        elif level >= 2:
+            dev = np.char.add(f"dad{self.campaign_id[-4:]}-", self.pop.card_id(cards))
+        else:
+            dev = self.devices[self.rng.integers(0, len(self.devices), n)]
         return self._base(cards, ts, mcc, merchant, amount, dev, self._attacker_loc(n))
 
     def summary(self, now_ms: int) -> dict[str, Any]:
@@ -198,7 +231,7 @@ class Campaign:
         if self.policy:
             out["adaptive"] = {
                 "level": self.policy.level,
-                "amount_scale": self.policy.amount_scale,
-                "rate_scale": self.policy.rate_scale,
+                "name": self.policy.name,
+                "victim_cards": len(self.victims),
             }
         return out

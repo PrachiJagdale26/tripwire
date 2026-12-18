@@ -4,7 +4,7 @@ COMPOSE := docker compose
 # Behind a TLS-intercepting proxy: make up EXTRA_CA_CERT=/path/to/ca.crt
 EXTRA_CA_CERT ?=
 
-.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast
+.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast retrain replay chaos chaos-off
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -69,6 +69,23 @@ train: ## Train, pick thresholds, evaluate, register (PROMOTE=1 makes it champio
 bench-feast: ## D4: Feast online fetch latency with/without ODFVs -> results/phase3-feast-bench.json
 	$(COMPOSE) run --rm --no-deps -v ./scripts:/app/scripts -v ./results:/app/results init \
 	  python scripts/bench_online.py
+
+retrain: ## Ask the retrainer to retrain now (skips the drift + label wait)
+	curl -s -XPOST localhost:8003/retrain; echo
+
+replay: ## Backtest: make replay FROM=2026-12-18T06:00:00Z [MINUTES=10] [MODEL=m...]
+	$(COMPOSE) run --rm --no-deps -v ./models:/app/models init \
+	  python -m tripwire.replay.replay --from $(FROM) --minutes $(or $(MINUTES),10) \
+	  $(if $(MODEL),--model $(MODEL),)
+
+chaos: ## Chaos run: scorer via the Redis latency proxy, then latency + processor pause
+	SCORER_FEAST_REDIS=redis-chaos:6380 $(COMPOSE) --profile chaos up -d --wait redis-chaos scorer
+	uv run --env-file .env python scripts/chaos.py
+	$(MAKE) chaos-off
+
+chaos-off: ## Scorer back on Redis directly; stop the proxy
+	$(COMPOSE) up -d --wait scorer
+	$(COMPOSE) --profile chaos stop redis-chaos
 
 loadtest: ## Scoring latency per stage at 200/500/1000 TPS -> results/phase3-loadtest.json
 	TRIPWIRE__GRAFANA__URL=http://localhost:3000 uv run --env-file .env \

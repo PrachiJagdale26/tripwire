@@ -194,8 +194,17 @@ def text(md: str) -> Panel:
     return {"type": "text", "title": "", "options": {"mode": "markdown", "content": md}}
 
 
+BURN = (
+    '(1 - sum(rate(tripwire_scorer_latency_seconds_bucket{{job="scorer",le="0.05"}}[{w}]))'
+    ' / sum(rate(tripwire_scorer_latency_seconds_count{{job="scorer"}}[{w}]))) / 0.01'
+)
+CHAMPION_ONLY = ("tripwire_scorer_", "tripwire_score", "tripwire_decision_e2e")
+
+
 def q(quantile: float, metric: str, by: str) -> str:
-    return f"histogram_quantile({quantile}, sum by (le, {by}) (rate({metric}_bucket[1m])))"
+    # the shadow scorer exports the same names: scorer panels show the champion (job=scorer)
+    sel = '{job="scorer"}' if metric.startswith(CHAMPION_ONLY) else ""
+    return f"histogram_quantile({quantile}, sum by (le, {by}) (rate({metric}_bucket{sel}[1m])))"
 
 
 def dashboard(uid: str, title: str, layout: Layout) -> dict[str, Any]:
@@ -332,9 +341,59 @@ def sre() -> dict[str, Any]:
         6,
     )
     L.add(
-        text("Error-budget burn and degraded-mode (rules fallback) rate land here in **Phase 5**."),
+        ts(
+            "Latency SLO burn rate (SLO: 99 % of txns < 50 ms)",
+            [
+                (BURN.format(w="5m"), "burn 5m"),
+                (BURN.format(w="1h"), "burn 1h"),
+                ("vector(14.4)", "page: 14.4x for 5m (and 1x for 1h)"),
+            ],
+        ),
         12,
         6,
+    )
+    L.row("Degraded modes (chaos: Redis latency, stream processor paused)")
+    L.add(
+        ts(
+            "Degraded decisions (share of all)",
+            [
+                (
+                    "sum by (reason) (rate(tripwire_degraded_decisions_total[1m]))"
+                    ' / scalar(sum(rate(tripwire_decisions_total{job="scorer"}[1m])))',
+                    "{{reason}}",
+                ),
+                ("vector(0)", "none"),
+            ],
+            "percentunit",
+            stack=True,
+        ),
+        8,
+        7,
+    )
+    L.add(
+        ts(
+            "Breaker and staleness",
+            [
+                ("max(tripwire_scorer_breaker_open)", "breaker open"),
+                ("max(tripwire_scorer_features_stale)", "features stale"),
+            ],
+        ),
+        8,
+        7,
+    )
+    L.add(
+        ts(
+            "Feature fetch misses and stream lag seen by the scorer",
+            [
+                (
+                    "sum by (why) (rate(tripwire_scorer_fetch_failures_total[1m])) or vector(0)",
+                    "fetch {{why}}/s",
+                ),
+                ("max(tripwire_scorer_seen_stream_lag_messages)", "stream lag (msgs)"),
+            ],
+        ),
+        8,
+        7,
     )
     L.row("Probe")
     L.add(
@@ -357,7 +416,7 @@ def ml() -> dict[str, Any]:
     L.row("Serving model")
     champ = stat(
         "Champion",
-        "max by (version, review, block) (tripwire_model_info)",
+        'max by (version, review, block) (tripwire_model_info{role="champion"})',
         "{{version}} · review ≥ {{review}} · block ≥ {{block}}",
         green_from=0,
     )
@@ -367,7 +426,12 @@ def ml() -> dict[str, Any]:
     L.add(
         ts(
             "Decisions by band",
-            [("sum by (decision) (rate(tripwire_decisions_total[1m]))", "{{decision}}")],
+            [
+                (
+                    'sum by (decision) (rate(tripwire_decisions_total{job="scorer"}[1m]))',
+                    "{{decision}}",
+                )
+            ],
             "ops",
             stack=True,
         ),
@@ -387,13 +451,68 @@ def ml() -> dict[str, Any]:
         8,
         6,
     )
+    L.row("Drift, retraining and shadow (the adaptive attacker's arms race)")
     L.add(
-        text(
-            "Labels are delayed: a cohort's precision/recall is provisional until its "
-            "pending % reaches 0 (30 min). PSI drift and champion vs shadow land in **Phase 5**."
+        ts(
+            "PSI: live traffic (last 10 min) vs the champion's first 10 min live",
+            [("tripwire_feature_psi", "{{feature}}"), ("vector(0.2)", "drift alert")],
+        ),
+        12,
+        8,
+    )
+    L.add(
+        sql_ts(
+            "Adaptive attack caught (REVIEW or BLOCK), champion vs challenger, per minute",
+            "SELECT date_trunc('minute', d.decided_ts) AS time, 'champion' AS metric,"
+            " avg((d.decision <> 'ALLOW')::int) AS value"
+            " FROM decisions d JOIN ground_truth g USING (txn_id)"
+            " WHERE $__timeFilter(d.decided_ts) AND g.attack_type = 'adaptive' GROUP BY 1"
+            " UNION ALL"
+            " SELECT date_trunc('minute', s.decided_ts), 'challenger ' || s.model_version,"
+            " avg((s.decision <> 'ALLOW')::int)"
+            " FROM shadow_decisions s JOIN ground_truth g USING (txn_id)"
+            " WHERE $__timeFilter(s.decided_ts) AND g.attack_type = 'adaptive'"
+            " GROUP BY 1, 2 ORDER BY 1",
+            "percentunit",
+        ),
+        12,
+        8,
+    )
+    L.add(
+        ts(
+            "Adaptive attacker level and retrainer state",
+            [
+                ("max(tripwire_sim_adaptive_level)", "attacker level"),
+                ('max(tripwire_retrainer_state{state="waiting_for_labels"}) * 1', "waiting"),
+                ('max(tripwire_retrainer_state{state="training"}) * 2', "training"),
+                ('max(tripwire_retrainer_state{state="shadow"}) * 3', "shadow"),
+            ],
+        ),
+        8,
+        7,
+    )
+    L.add(
+        sql_table(
+            "Model events (drift, retrain, promotion)",
+            "SELECT at AS time, event, model_version,"
+            " coalesce(detail->>'why', detail->>'psi', '') AS detail"
+            " FROM model_events WHERE $__timeFilter(at) ORDER BY at DESC LIMIT 20",
+        ),
+        16,
+        7,
+    )
+    L.add(
+        sql_table(
+            "Backtests (make replay)",
+            "SELECT created_at AS time, model_version, from_ts, rows,"
+            " summary->>'flagged' AS flagged,"
+            " summary->>'agreement_with_live' AS agreement_with_live,"
+            " summary->'labelled_fraud_caught'->>'backtest' AS fraud_caught_backtest,"
+            " summary->'labelled_fraud_caught'->>'live' AS fraud_caught_live"
+            " FROM backtest_runs ORDER BY created_at DESC LIMIT 10",
         ),
         24,
-        2,
+        6,
     )
     L.row("Labels arrive late: quality by prediction-time cohort")
     L.add(
@@ -492,8 +611,14 @@ def business() -> dict[str, Any]:
         ts(
             "Blocked and sent to review (per minute)",
             [
-                ('sum(rate(tripwire_decisions_total{decision="BLOCK"}[1m])) * 60', "blocked/min"),
-                ('sum(rate(tripwire_decisions_total{decision="REVIEW"}[1m])) * 60', "review/min"),
+                (
+                    'sum(rate(tripwire_decisions_total{job="scorer",decision="BLOCK"}[1m])) * 60',
+                    "blocked/min",
+                ),
+                (
+                    'sum(rate(tripwire_decisions_total{job="scorer",decision="REVIEW"}[1m])) * 60',
+                    "review/min",
+                ),
             ],
         ),
         24,

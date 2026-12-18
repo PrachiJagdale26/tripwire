@@ -47,12 +47,19 @@ def chargeback_delay_ms(
     return int(days * cfg.simulator.seconds_per_sim_day * 1000)
 
 
+def live_rng(seed: int) -> np.random.Generator:
+    """The live stream's generator: the population stays fixed by `seed`, but each run
+    draws fresh entropy. Seeded alone, every restart replayed the previous run's txn ids,
+    and the decision log (ON CONFLICT DO NOTHING) silently dropped the repeats."""
+    return np.random.default_rng([seed + 1, time.time_ns()])
+
+
 class Simulator:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         s = cfg.simulator
         self.pop = Population.build(s.seed, s.n_cards, s.n_merchants, s.normal_new_device_rate)
-        self.rng = np.random.default_rng(s.seed + 1)
+        self.rng = live_rng(s.seed)
         self.tps = s.tps
         self.campaigns: dict[str, Campaign] = {}
         self.lock = threading.Lock()
@@ -206,18 +213,17 @@ class Simulator:
                 continue
             camp_id = self.adaptive_txns.get(d.get("txn_id", ""))
             camp = self.campaigns.get(camp_id) if camp_id else None
-            if camp and camp.policy and camp.policy.observe(d.get("decision") == "BLOCK"):
-                level = camp.policy.level
+            caught = d.get("decision") != "ALLOW"
+            if camp and camp.policy and camp.policy.observe(caught, time.monotonic()):
+                level, name = camp.policy.level, camp.policy.name
                 ADAPT_LEVEL.set(level)
-                log.info("adaptive %s evolved to level %d", camp_id, level)
+                log.info("adaptive %s evolved to level %d (%s)", camp_id, level, name)
                 try:
                     annotate(
                         self.cfg.grafana,
-                        f"Adaptive attacker evolved to level {level}: "
-                        f"amounts x{camp.policy.amount_scale:.2f}, rate "
-                        f"x{camp.policy.rate_scale:.2f}",
+                        f"Adaptive attacker evolved to level {level}: {name}",
                         "attack",
-                        ["adaptive"],
+                        ["adaptive", name],
                     )
                 except Exception as exc:  # noqa: BLE001
                     log.warning("annotation failed: %s", exc)

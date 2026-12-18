@@ -1,0 +1,75 @@
+SCORER_FEAST_REDIS=redis-chaos:6380 docker compose --profile chaos up -d --wait redis-chaos scorer
+ Container tripwire-kafka-1 Running 
+ Container tripwire-redis-1 Running 
+ Container tripwire-postgres-1 Running 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-redis-chaos-1 Starting 
+ Container tripwire-init-1 Starting 
+ Container tripwire-redis-chaos-1 Started 
+ Container tripwire-init-1 Started 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-redis-chaos-1 Waiting 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-redis-chaos-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-scorer-1 Healthy 
+uv run --env-file .env python scripts/chaos.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+settled after 61s (scorer lag 14)
+{"phase": "baseline", "seconds": 90, "scoring_p50_ms": 13.9, "scoring_p99_ms": 35.6, "share_under_50ms": 0.99907, "decisions": 20463, "degraded_by_reason": {"feature_store_timeout": 10}, "degraded_share": 0.0005, "breaker_open_max": 0.0, "stale_max": 0.0, "stream_lag_max": 22.0}
+{"phase": "redis_latency", "seconds": 90, "scoring_p50_ms": 2.0, "scoring_p99_ms": 7.3, "share_under_50ms": 0.99917, "decisions": 20327, "degraded_by_reason": {"feature_store_timeout": 53, "breaker_open": 20274}, "degraded_share": 1.0, "breaker_open_max": 1.0, "stale_max": 0.0, "stream_lag_max": 38.0}
+{"phase": "recovery_1", "seconds": 90, "scoring_p50_ms": 15.1, "scoring_p99_ms": 61.4, "share_under_50ms": 0.98642, "decisions": 19878, "degraded_by_reason": {"feature_store_timeout": 84}, "degraded_share": 0.0042, "breaker_open_max": 0.0, "stale_max": 0.0, "stream_lag_max": 37.0}
+{"phase": "processor_pause", "seconds": 90, "scoring_p50_ms": 13.4, "scoring_p99_ms": 43.6, "share_under_50ms": 0.99455, "decisions": 20221, "degraded_by_reason": {"feature_store_timeout": 46, "stale_features": 17902}, "degraded_share": 0.8876, "breaker_open_max": 0.0, "stale_max": 1.0, "stream_lag_max": 19138.0}
+{"phase": "recovery_2", "seconds": 90, "scoring_p50_ms": 13.3, "scoring_p99_ms": 29.4, "share_under_50ms": 0.99911, "decisions": 20272, "degraded_by_reason": {"feature_store_timeout": 8, "stale_features": 1235}, "degraded_share": 0.0613, "breaker_open_max": 0.0, "stale_max": 1.0, "stream_lag_max": 12435.0}
+wrote results/phase5-chaos.json
+make chaos-off
+make[1]: Entering directory '/home/user/tripwire'
+docker compose up -d --wait scorer
+ Container tripwire-kafka-1 Running 
+ Container tripwire-postgres-1 Running 
+ Container tripwire-redis-1 Running 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-init-1 Starting 
+ Container tripwire-init-1 Started 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-scorer-1 Healthy 
+docker compose --profile chaos stop redis-chaos
+ Container tripwire-redis-chaos-1 Stopping 
+ Container tripwire-redis-chaos-1 Stopped 
+make[1]: Leaving directory '/home/user/tripwire'

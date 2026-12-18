@@ -6,7 +6,7 @@ import pytest
 
 from tripwire.common.config import AttackParams, load_config
 from tripwire.common.schemas import MalformedEvent, parse_transaction
-from tripwire.simulator.attacks import AdaptivePolicy, Campaign
+from tripwire.simulator.attacks import LADDER, AdaptivePolicy, Campaign
 from tripwire.simulator.engine import chargeback_delay_ms
 from tripwire.simulator.population import CITIES, Population, txn_ids
 
@@ -107,27 +107,37 @@ def test_mule_ring_shares_devices(pop):
     assert {r["mcc"] for r in recs} == {4829}
 
 
-def test_adaptive_policy_adapts_only_when_blocked():
+def test_adaptive_policy_climbs_only_when_caught_and_paced():
     p = AdaptivePolicy()
-    assert not any(p.observe(False) for _ in range(100))
-    adapted = [p.observe(True) for _ in range(20)]
-    # window held 50 allows: block rate crosses 30% on the 16th block (16/50 = 0.32)
-    assert adapted.index(True) == 15 and sum(adapted) == 1 and p.level == 1
-    assert p.amount_scale == pytest.approx(0.6) and p.rate_scale == pytest.approx(0.7)
+    assert not any(p.observe(False, t) for t in range(100)), "never caught: stays put"
+    assert p.level == 0
+    p = AdaptivePolicy()
+    moves = [p.observe(True, t * 0.1) for t in range(3000)]  # caught every time, 10/s
+    steps = [i for i, m in enumerate(moves) if m]
+    assert p.level == len(LADDER) - 1, "climbs to the top, then stops"
+    assert steps[0] == 39, "needs min_observations decisions first"
+    gaps = np.diff(steps) * 0.1
+    assert (gaps >= p.min_interval_s - 1e-9).all(), "no faster than min_interval_s"
 
 
-def test_adaptive_campaign_lowers_amounts_and_rate(pop):
+def test_adaptive_ladder_removes_one_signal_per_level(pop):
     camp = make(pop, "adaptive")
-    before = run_campaign(camp, 10)
     assert camp.policy is not None
-    for _ in range(4):
-        for _ in range(20):
-            camp.policy.observe(True)
-    after = []
-    for t in range(11_000, 21_000, 1000):
-        after += camp.generate(t, 1.0)
-    assert np.mean([r["amount"] for r in after]) < 0.3 * np.mean([r["amount"] for r in before])
-    assert len(after) < 0.5 * len(before)
+    by_level = {}
+    for level in range(len(LADDER)):
+        camp.policy.level = level
+        by_level[level] = [r for t in range(level * 20, level * 20 + 20) for r in
+                           camp.generate(t * 1000 + 500, 1.0)]  # fmt: skip
+    amt = {k: np.mean([r["amount"] for r in v]) for k, v in by_level.items()}
+    assert amt[1] < 0.4 * amt[0], "small_amounts"
+    devices_per_card = {
+        k: len({r["device_id"] for r in v}) / len({r["card_id"] for r in v})
+        for k, v in by_level.items()
+    }
+    assert devices_per_card[0] < 0.2 and devices_per_card[2] == 1.0, "device_per_card"
+    assert len({r["card_id"] for r in by_level[3]}) > 3 * len({r["card_id"] for r in by_level[2]})
+    own = {pop.device_id(int(r["card_id"][1:]), 0).item() for r in by_level[4]}
+    assert {r["device_id"] for r in by_level[4]} == own, "spoofed_device uses the victim's own"
 
 
 def test_campaign_respects_duration(pop):
@@ -161,3 +171,12 @@ def test_normal_traffic_has_legit_device_churn():
     assert len(set(ids[fresh])) == fresh.sum(), "one-off devices are not shared"
     own = Population.device_id(np.array([3]), np.array([1]))[0]
     assert own == "d00000007"
+
+
+def test_live_runs_do_not_repeat_txn_ids():
+    from tripwire.simulator.engine import live_rng
+    from tripwire.simulator.population import txn_ids
+
+    a = set(txn_ids(live_rng(7), 10_000))
+    b = set(txn_ids(live_rng(7), 10_000))  # a restart with the same config
+    assert not a & b

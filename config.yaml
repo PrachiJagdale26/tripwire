@@ -94,6 +94,12 @@ scorer:
   max_batch: 50              # txns per Feast fetch; batches form only under backlog. 200-row
                              # fetches hit 117 ms p99 (results/phase3-feast-bench.json)
   log_flush_s: 1.0           # Postgres decision log: batched COPY
+  fetch_budget_ms: 25        # feature fetch budget; a miss falls back to rules (SLA 50 ms)
+  breaker_trip_after: 3      # consecutive misses that open the breaker...
+  breaker_cooldown_s: 5      # ...for this long (rules only, Redis untouched), then probe
+  stale_lag_messages: 2000   # stream processor behind by more (~10 s at 200 TPS): stale mode
+  drift_window_s: 600        # PSI over the last 10 minutes of scored traffic
+  drift_baseline_s: 600      # ...against the first 10 minutes a model served (its baseline)
 
 analysts:                    # analyst-sim: works the REVIEW queue, highest score first
   capacity_per_hour: 300     # also the review budget the threshold search plans for
@@ -108,4 +114,17 @@ labels:                      # label-joiner + cohort snapshots
   cohort_bucket_s: 300       # prediction-time cohorts of 5 minutes
   cohort_horizon_s: 7200     # cohorts re-measured for 2 hours
   snapshot_every_s: 30
+  metrics_port: 8000
+
+retrain:                     # retrainer: drift -> labels -> retrain -> shadow -> promote/reject
+  prometheus_url: http://prometheus:9090
+  psi_threshold: 0.2         # FeatureDrift alert threshold (infra/prometheus/alerts.yml)
+  label_wait_s: 600          # after drift fires, let analyst verdicts + early chargebacks land
+  live_minutes: 60           # retrain on backfill + the last hour of live traffic
+  shadow_min_s: 2100         # = maturity 1800 s + 300: promotion is judged on final labels only
+  shadow_max_s: 3600         # give up (reject) if there are still too few labelled frauds
+  min_labelled_fraud: 30
+  min_gain_usd: 0            # challenger must beat the champion's net value on the same txns
+  cooldown_s: 900            # after a promotion or rejection, ignore drift this long
+  api_port: 8003
   metrics_port: 8000

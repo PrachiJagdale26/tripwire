@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 COLUMNS = (
     "txn_id", "card_id", "device_id", "merchant_id", "amount", "score", "decision",
     "model_version", "review_threshold", "block_threshold", "reasons", "degraded",
-    "event_ts", "consumed_ts", "decided_ts", "latency_ms",
+    "event_ts", "consumed_ts", "decided_ts", "latency_ms", "degraded_reason",
 )  # fmt: skip
 WRITTEN = Counter("tripwire_decision_log_rows_total", "Decision rows written to Postgres")
 DROPPED = Counter("tripwire_decision_log_dropped_total", "Decision rows dropped (queue full)")
@@ -43,13 +43,14 @@ def to_row(d: dict[str, Any], consumed_ms: int, decided_ms: int) -> tuple[Any, .
         d["txn_id"], d["card_id"], d["device_id"], d["merchant_id"], d["amount"], d["score"],
         d["decision"], d["model_version"], d["thresholds"]["review"], d["thresholds"]["block"],
         json.dumps(d["reasons"]), d["degraded"], ts(d["event_ts_ms"]), ts(consumed_ms),
-        ts(decided_ms), decided_ms - consumed_ms,
+        ts(decided_ms), decided_ms - consumed_ms, d.get("degraded_reason"),
     )  # fmt: skip
 
 
 class DecisionLog:
-    def __init__(self, dsn: str, flush_s: float = 1.0) -> None:
-        self.dsn, self.flush_s = dsn, flush_s
+    def __init__(self, dsn: str, flush_s: float = 1.0, table: str = "decisions") -> None:
+        assert table in ("decisions", "shadow_decisions")
+        self.dsn, self.flush_s, self.table = dsn, flush_s, table
         self.q: queue.Queue[tuple[Any, ...]] = queue.Queue(maxsize=200_000)
         self.thread = threading.Thread(target=self._run, name="decision-log", daemon=True)
 
@@ -82,7 +83,7 @@ class DecisionLog:
                 if conn is None or conn.closed:
                     conn = psycopg.connect(self.dsn)
                     conn.execute(
-                        "CREATE TEMP TABLE decisions_stage (LIKE decisions INCLUDING DEFAULTS)"
+                        f"CREATE TEMP TABLE decisions_stage (LIKE {self.table} INCLUDING DEFAULTS)"
                         " ON COMMIT DELETE ROWS"
                     )
                     conn.commit()
@@ -93,8 +94,8 @@ class DecisionLog:
                         for r in rows:
                             cp.write_row(r)
                     cur.execute(
-                        f"INSERT INTO decisions ({cols}) SELECT {cols} FROM decisions_stage"
-                        " ON CONFLICT (txn_id) DO NOTHING"
+                        f"INSERT INTO {self.table} ({cols}) SELECT {cols} FROM decisions_stage"
+                        " ON CONFLICT DO NOTHING"
                     )
                 conn.commit()
                 FLUSH.observe(time.perf_counter() - start)

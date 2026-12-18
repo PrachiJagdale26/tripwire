@@ -40,7 +40,7 @@ groups:
         annotations:
           summary: "{{ $labels.group }} is {{ $value }} messages behind"
       - alert: ScoringLatencyOverBudget
-        expr: histogram_quantile(0.99, sum by (le) (rate(tripwire_scorer_latency_seconds_bucket[2m]))) > 0.05
+        expr: histogram_quantile(0.99, sum by (le) (rate(tripwire_scorer_latency_seconds_bucket{job="scorer"}[2m]))) > 0.05
         for: 1m
         labels: {severity: page}
         annotations:
@@ -57,3 +57,26 @@ groups:
         labels: {severity: page}
         annotations:
           summary: "Transactions are flowing but no model is serving (run make train)"
+  - name: model
+    rules:
+      - alert: FeatureDrift
+        expr: max(tripwire_feature_psi) > 0.2
+        for: 2m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Live traffic drifted from the champion's training data (max PSI {{ $value | printf \"%.2f\" }})"
+      - alert: ScoringSLOBurn
+        expr: |
+          (1 - sum(rate(tripwire_scorer_latency_seconds_bucket{job="scorer",le="0.05"}[5m])) / sum(rate(tripwire_scorer_latency_seconds_count{job="scorer"}[5m]))) / 0.01 > 14.4
+          and
+          (1 - sum(rate(tripwire_scorer_latency_seconds_bucket{job="scorer",le="0.05"}[1h])) / sum(rate(tripwire_scorer_latency_seconds_count{job="scorer"}[1h]))) / 0.01 > 1
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Scoring latency SLO (99 % under 50 ms) burning {{ $value | printf \"%.1f\" }}x budget"
+      - alert: ScorerDegraded
+        expr: sum(rate(tripwire_degraded_decisions_total[1m])) / sum(rate(tripwire_decisions_total{job="scorer"}[1m])) > 0.05
+        for: 1m
+        labels: {severity: ticket}
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of decisions are degraded (rules fallback or stale features)"

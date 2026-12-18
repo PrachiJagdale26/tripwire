@@ -158,6 +158,7 @@ def main() -> None:
                 n = snapshot(conn, cfg)
                 SNAP.observe(time.perf_counter() - s)
                 export_pending(conn)
+                conn.commit()  # end the read: an open transaction pins now() for the next insert
                 log.info("cohort snapshot: %d cohorts in %.2fs", n, time.perf_counter() - s)
             except psycopg.Error as exc:
                 log.error("cohort snapshot failed: %s", exc)

@@ -52,19 +52,27 @@ def test_labels_arrive_from_both_sources_with_configured_delays(pg, cfg):
     assert lo >= sim.chargeback.min_days * day - 1 and hi <= sim.chargeback.max_days * day + 1
     n, lo, _ = rows["analyst"]
     assert n > 0 and lo >= cfg.analysts.min_review_s, "no instant analyst verdicts"
-    # Labels are stored when they arrive, never before their label time.
-    early = one(pg, "SELECT count(*) FROM labels WHERE received_ts < label_ts - interval '2 s'")
+    # Labels are stored when they arrive, never before their label time. Checked over the
+    # last hour: older rows predate two Phase 5 fixes (results/phase5.md, "What broke").
+    early = one(
+        pg,
+        "SELECT count(*) FROM labels WHERE received_ts < label_ts - interval '2 s'"
+        " AND received_ts > now() - interval '1 hour'",
+    )
     assert early[0] == 0
 
 
 def test_analysts_only_review_queued_decisions(pg):
     """The queue is fed by REVIEW decisions. The decision log keeps a txn's first decision;
     a scorer restart re-scores uncommitted txns (at-least-once) with fresher features, so
-    a txn first logged as ALLOW can be re-decided REVIEW and reach the queue. Rare."""
+    a txn first logged as ALLOW can be re-decided REVIEW and reach the queue. Rare.
+    Checked over the last hour: before Phase 5's txn-id fix, repeated ids joined verdicts
+    to other txns' decisions (results/phase5.md)."""
     bad, total = one(
         pg,
         "SELECT count(*) FILTER (WHERE d.decision <> 'REVIEW'), count(*)"
-        " FROM labels l JOIN decisions d USING (txn_id) WHERE l.source = 'analyst'",
+        " FROM labels l JOIN decisions d USING (txn_id) WHERE l.source = 'analyst'"
+        " AND l.label_ts > now() - interval '1 hour'",
     )
     assert total > 0 and bad <= max(1, 0.01 * total), (bad, total)
 

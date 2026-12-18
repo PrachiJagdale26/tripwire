@@ -71,6 +71,7 @@ services:
     <<: *app
     command: ["python", "-m", "tripwire.init"]  # first run includes the ~6 min backfill
     restart: "no"
+    cpu_shares: 256   # batch work (init, make train, make replay) yields CPU to live scoring
     depends_on:
       kafka: {condition: service_healthy}
       postgres: {condition: service_healthy}
@@ -107,6 +108,8 @@ services:
     <<: *app
     command: ["python", "-m", "tripwire.scorer.main"]
     ports: ["8002:8002"]
+    environment:   # `make chaos` routes the scorer's feature reads through the latency proxy
+      FEAST_REDIS: ${SCORER_FEAST_REDIS:-redis:6379}
     volumes:
       - ./data:/app/data
       - ./models:/app/models
@@ -120,6 +123,55 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+
+  shadow-scorer:   # challenger in shadow: same txns, own consumer group, logs only
+    <<: *app
+    command: ["python", "-m", "tripwire.scorer.main", "--role", "challenger"]
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  retrainer:   # drift -> wait for labels -> retrain -> shadow -> promote/reject
+    <<: *app
+    command: ["python", "-m", "tripwire.retrain.main"]
+    ports: ["8003:8003"]
+    cpu_shares: 256   # training runs here: yield CPU to live scoring (results/phase5.md)
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      prometheus: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/status', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  redis-chaos:   # profile chaos: latency-injecting proxy in front of Redis (make chaos)
+    <<: *app
+    profiles: [chaos]
+    command: ["python", "-m", "tripwire.chaos.redis_proxy"]
+    ports: ["8004:8004"]
+    depends_on:
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   analyst-sim:
     <<: *app

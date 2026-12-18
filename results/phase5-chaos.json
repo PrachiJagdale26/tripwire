@@ -1,0 +1,85 @@
+{
+  "started_at": "2026-12-18T09:34:14Z",
+  "latency_injected_ms": 80.0,
+  "attack_during_run": "card_testing-0002",
+  "phases": [
+    {
+      "phase": "baseline",
+      "seconds": 90,
+      "scoring_p50_ms": 13.9,
+      "scoring_p99_ms": 35.6,
+      "share_under_50ms": 0.99907,
+      "decisions": 20463,
+      "degraded_by_reason": {
+        "feature_store_timeout": 10
+      },
+      "degraded_share": 0.0005,
+      "breaker_open_max": 0.0,
+      "stale_max": 0.0,
+      "stream_lag_max": 22.0
+    },
+    {
+      "phase": "redis_latency",
+      "seconds": 90,
+      "scoring_p50_ms": 2.0,
+      "scoring_p99_ms": 7.3,
+      "share_under_50ms": 0.99917,
+      "decisions": 20327,
+      "degraded_by_reason": {
+        "feature_store_timeout": 53,
+        "breaker_open": 20274
+      },
+      "degraded_share": 1.0,
+      "breaker_open_max": 1.0,
+      "stale_max": 0.0,
+      "stream_lag_max": 38.0
+    },
+    {
+      "phase": "recovery_1",
+      "seconds": 90,
+      "scoring_p50_ms": 15.1,
+      "scoring_p99_ms": 61.4,
+      "share_under_50ms": 0.98642,
+      "decisions": 19878,
+      "degraded_by_reason": {
+        "feature_store_timeout": 84
+      },
+      "degraded_share": 0.0042,
+      "breaker_open_max": 0.0,
+      "stale_max": 0.0,
+      "stream_lag_max": 37.0
+    },
+    {
+      "phase": "processor_pause",
+      "seconds": 90,
+      "scoring_p50_ms": 13.4,
+      "scoring_p99_ms": 43.6,
+      "share_under_50ms": 0.99455,
+      "decisions": 20221,
+      "degraded_by_reason": {
+        "feature_store_timeout": 46,
+        "stale_features": 17902
+      },
+      "degraded_share": 0.8876,
+      "breaker_open_max": 0.0,
+      "stale_max": 1.0,
+      "stream_lag_max": 19138.0
+    },
+    {
+      "phase": "recovery_2",
+      "seconds": 90,
+      "scoring_p50_ms": 13.3,
+      "scoring_p99_ms": 29.4,
+      "share_under_50ms": 0.99911,
+      "decisions": 20272,
+      "degraded_by_reason": {
+        "feature_store_timeout": 8,
+        "stale_features": 1235
+      },
+      "degraded_share": 0.0613,
+      "breaker_open_max": 0.0,
+      "stale_max": 1.0,
+      "stream_lag_max": 12435.0
+    }
+  ]
+}

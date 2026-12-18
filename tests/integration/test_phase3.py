@@ -50,7 +50,12 @@ def test_registry_folder_complete(champion):
     assert man["features"] == MODEL_FEATURES
     data = man["data"]
     assert data["split_rows"]["train"] > 0 and data["split_positives"]["test"] > 0
-    assert data["splits_ms"]["train"][1] < data["splits_ms"]["val"][0]
+    # A retrain (Phase 5) adds the last hour of live traffic to train only, so its train
+    # split ends after test; the backfill part still ends before val.
+    if "live" not in data:
+        assert data["splits_ms"]["train"][1] < data["splits_ms"]["val"][0]
+    else:
+        assert data["live_window_ms"][0] > data["splits_ms"]["test"][1]
     assert data["splits_ms"]["val"][1] < data["splits_ms"]["test"][0], "time splits, no overlap"
     t = man["thresholds"]
     assert 0 <= t["review"] <= t["block"] <= 1
@@ -172,7 +177,8 @@ def test_decision_log_rows(cfg, attack_decisions):
 
 def test_scoring_p99_within_budget():
     p99 = prom_value(
-        "histogram_quantile(0.99, sum by (le) (rate(tripwire_scorer_latency_seconds_bucket[2m])))"
+        "histogram_quantile(0.99, sum by (le)"
+        ' (rate(tripwire_scorer_latency_seconds_bucket{job="scorer"}[2m])))'
     )
     print(f"LATENCY scorer p99 (2m, during attacks) = {p99 * 1000:.1f} ms")
     assert p99 is not None and p99 < 0.05

@@ -241,7 +241,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(tripwire_decisions_total{decision=\"BLOCK\"}[1m])) * 60",
+          "expr": "sum(rate(tripwire_decisions_total{job=\"scorer\",decision=\"BLOCK\"}[1m])) * 60",
           "legendFormat": "blocked/min"
         },
         {
@@ -250,7 +250,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(tripwire_decisions_total{decision=\"REVIEW\"}[1m])) * 60",
+          "expr": "sum(rate(tripwire_decisions_total{job=\"scorer\",decision=\"REVIEW\"}[1m])) * 60",
           "legendFormat": "review/min"
         }
       ],
