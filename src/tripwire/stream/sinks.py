@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from collections import defaultdict
@@ -104,3 +105,45 @@ class ParquetSink:
             written += len(rows)
         self.rows.clear()
         return written
+
+
+TRAINING_LOCK = ".training.lock"
+LOCK_STALE_S = 3 * 3600
+
+
+def training_active(root: Path) -> bool:
+    """True while `make train` is reading the store (its lock file is fresh)."""
+    lock = root / TRAINING_LOCK
+    return lock.exists() and time.time() - lock.stat().st_mtime < LOCK_STALE_S
+
+
+def compact(root: Path, min_age_s: float = 60) -> dict[str, int]:
+    """Merge each dataset's small live-*.parquet files into one live-c-*.parquet.
+
+    Feast's file offline store reads every file on every join, and the sink adds one per
+    dataset every 30 s, so join time grew with uptime (results/phase3.md). The merged file
+    is written under a temporary name and renamed before the inputs are deleted; a reader
+    in between may see a row twice, which the point-in-time join tolerates (same values).
+    """
+    merged: dict[str, int] = {}
+    if training_active(root):
+        return merged
+    cutoff = time.time() - min_age_s
+    for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        files = sorted(
+            f
+            for f in d.glob("live-*.parquet")
+            if not f.name.startswith("live-c-") and f.stat().st_mtime < cutoff
+        )
+        if len(files) < 2:
+            continue
+        df = pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+        first, last = files[0].name.split("-")[1], files[-1].name.split("-")[1]
+        out = d / f"live-c-{first}-{last}-{uuid.uuid4().hex[:6]}.parquet"
+        tmp = d / f".{out.name}.tmp"  # dot-files are skipped by Feast's directory scan
+        df.to_parquet(tmp, index=False)
+        os.replace(tmp, out)
+        for f in files:
+            f.unlink()
+        merged[d.name] = len(files)
+    return merged

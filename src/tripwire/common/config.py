@@ -101,6 +101,7 @@ class StreamConfig(BaseModel):
     batch_size: int = 500
     push_interval_ms: int = 200
     parquet_flush_s: float = 30
+    compact_every_s: float = 600
     ttl_s: dict[str, int] = Field(default_factory=dict)
 
 
@@ -129,8 +130,24 @@ class TrainingConfig(BaseModel):
     test_hours: float = 1
     negative_sample_rate: float = 0.1
     join_chunk_hours: float = 1
-    review_capacity_per_hour: float = 300
     params: dict[str, Any] = Field(default_factory=dict)
+
+
+class AnalystConfig(BaseModel):
+    capacity_per_hour: float = 300
+    fraud_detect_rate: float = 0.92
+    false_alarm_rate: float = 0.03
+    sla_s: float = 900
+    min_review_s: float = 5
+    metrics_port: int = 8000
+
+
+class LabelsConfig(BaseModel):
+    maturity_s: float = 1800
+    cohort_bucket_s: int = 300
+    cohort_horizon_s: int = 7200
+    snapshot_every_s: float = 30
+    metrics_port: int = 8000
 
 
 class ScorerConfig(BaseModel):
@@ -154,6 +171,8 @@ class Config(BaseModel):
     costs: CostConfig = Field(default_factory=CostConfig)
     training: TrainingConfig = Field(default_factory=TrainingConfig)
     scorer: ScorerConfig = Field(default_factory=ScorerConfig)
+    analysts: AnalystConfig = Field(default_factory=AnalystConfig)
+    labels: LabelsConfig = Field(default_factory=LabelsConfig)
 
 
 def apply_env_overrides(raw: dict[str, Any], env: dict[str, str]) -> dict[str, Any]:

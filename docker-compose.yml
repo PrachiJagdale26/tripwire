@@ -121,6 +121,31 @@ services:
       retries: 10
       start_period: 20s
 
+  analyst-sim:
+    <<: *app
+    command: ["python", "-m", "tripwire.labels.analyst_sim"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  label-joiner:
+    <<: *app
+    command: ["python", "-m", "tripwire.labels.label_joiner"]
+    depends_on:
+      init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/metrics', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
   probe:
     <<: *app
     command: ["python", "-m", "tripwire.probe.main"]

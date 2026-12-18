@@ -34,6 +34,7 @@ from tripwire.model.features import (
 )
 from tripwire.model.policy import decide, fraud_cost
 from tripwire.model.thresholds import search
+from tripwire.stream.sinks import TRAINING_LOCK
 from tripwire.stream.windows import HOUR
 from tripwire.training import evaluate
 from tripwire.training.dataset import Dataset, build, window_bounds
@@ -123,7 +124,7 @@ def run(cfg: Config, start_ms: int | None, end_ms: int | None, promote: bool) ->
         ds.meta["amount"].to_numpy()[va],
         sw[va],
         cfg.training.val_hours,
-        cfg.training.review_capacity_per_hour,
+        cfg.analysts.capacity_per_hour,
         cfg.costs,
     )
     truth = evaluate.ground_truth(Path(cfg.feast.data_dir))
@@ -184,7 +185,7 @@ def run(cfg: Config, start_ms: int | None, end_ms: int | None, promote: bool) ->
             "review": found.thresholds.review,
             "block": found.thresholds.block,
             "chosen_on": "val",
-            "review_capacity_per_hour": cfg.training.review_capacity_per_hour,
+            "review_capacity_per_hour": cfg.analysts.capacity_per_hour,
             "val_net_value_usd": round(found.net_value_usd, 2),
             "val_reviews_per_hour": round(found.reviews_per_hour, 1),
         },
@@ -210,7 +211,14 @@ def main() -> None:
     ap.add_argument("--start-ms", type=int)
     ap.add_argument("--end-ms", type=int)
     a = ap.parse_args()
-    out = run(get_config(), a.start_ms, a.end_ms, a.promote)
+    cfg = get_config()
+    # Pause the stream processor's compaction: it deletes files Feast may be reading.
+    lock = Path(cfg.feast.data_dir) / "offline" / TRAINING_LOCK
+    lock.touch()
+    try:
+        out = run(cfg, a.start_ms, a.end_ms, a.promote)
+    finally:
+        lock.unlink(missing_ok=True)
     print(
         json.dumps(
             {

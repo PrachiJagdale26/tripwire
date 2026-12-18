@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,7 @@ from tripwire.common.feast_store import get_store
 from tripwire.common.log import setup_logging
 from tripwire.common.schemas import MalformedEvent, parse_transaction
 from tripwire.stream.primitives import Primitives
-from tripwire.stream.sinks import ParquetSink, PushBuffer
+from tripwire.stream.sinks import ParquetSink, PushBuffer, compact
 
 log = logging.getLogger("tripwire.stream")
 
@@ -108,8 +109,20 @@ class Processor:
         )
         self.prims.ensure_bloom()
         self.push = PushBuffer(get_store(cfg), cfg.stream.push_interval_ms)
+        self.last_compact = time.monotonic()
+        self.compactor: threading.Thread | None = None
         self.parquet = ParquetSink(Path(cfg.feast.data_dir) / "offline", cfg.stream.parquet_flush_s)
         self.last_lag = 0.0
+
+    def compact(self) -> None:
+        start = time.perf_counter()
+        try:
+            merged = compact(Path(self.cfg.feast.data_dir) / "offline")
+        except Exception:
+            log.exception("compaction failed; will retry next interval")
+            return
+        if merged:
+            log.info("compacted %s in %.1fs", merged, time.perf_counter() - start)
 
     def to_dlq(self, msg: Message, reason: str) -> None:
         self.dlq.produce(
@@ -180,6 +193,14 @@ class Processor:
                 self.push.flush()
             if self.parquet.due():
                 self.parquet.flush()
+            if time.monotonic() - self.last_compact > self.cfg.stream.compact_every_s and not (
+                self.compactor and self.compactor.is_alive()
+            ):
+                # Off the hot loop: merging ~100 files takes seconds. It only touches
+                # files older than a minute, so the sink keeps writing alongside it.
+                self.last_compact = time.monotonic()
+                self.compactor = threading.Thread(target=self.compact, daemon=True)
+                self.compactor.start()
             self.dlq.poll(0)
             if time.monotonic() - self.last_lag > 5:
                 self.last_lag = time.monotonic()

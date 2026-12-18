@@ -277,7 +277,7 @@
     },
     {
       "type": "row",
-      "title": "Money and queue",
+      "title": "Money (ground truth; labels lag by up to 30 min)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -289,19 +289,269 @@
       "id": 6
     },
     {
-      "type": "text",
-      "title": "",
+      "type": "stat",
+      "title": "Fraud $ blocked (time range)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT sum(prevented_usd) AS \"fraud blocked\" FROM (\nSELECT DISTINCT ON (cohort_start) *\nFROM cohort_metrics\nWHERE $__timeFilter(cohort_start) AND measured_at > now() - interval '5 minutes'\nORDER BY cohort_start, measured_at DESC\n) c"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
       "options": {
-        "mode": "markdown",
-        "content": "$ fraud prevented, $ false-positive cost, analyst queue depth vs capacity and alerts by attack type land here in **Phase 4**."
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
       },
       "gridPos": {
         "x": 0,
         "y": 18,
-        "w": 24,
-        "h": 3
+        "w": 6,
+        "h": 7
       },
       "id": 7
+    },
+    {
+      "type": "stat",
+      "title": "False-block cost (time range)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT sum(false_block_cost_usd) AS \"good customers blocked\" FROM (\nSELECT DISTINCT ON (cohort_start) *\nFROM cohort_metrics\nWHERE $__timeFilter(cohort_start) AND measured_at > now() - interval '5 minutes'\nORDER BY cohort_start, measured_at DESC\n) c"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 18,
+        "w": 6,
+        "h": 7
+      },
+      "id": 8
+    },
+    {
+      "type": "timeseries",
+      "title": "Per 5-min cohort: fraud $ blocked vs false-block cost",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT cohort_start AS time, prevented_usd AS \"fraud blocked\", false_block_cost_usd AS \"false-block cost\" FROM (\nSELECT DISTINCT ON (cohort_start) *\nFROM cohort_metrics\nWHERE $__timeFilter(cohort_start) AND measured_at > now() - interval '5 minutes'\nORDER BY cohort_start, measured_at DESC\n) c ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 7
+      },
+      "id": 9
+    },
+    {
+      "type": "row",
+      "title": "Analysts and alerts",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 1
+      },
+      "id": 10
+    },
+    {
+      "type": "timeseries",
+      "title": "Analyst queue vs capacity",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(tripwire_analyst_queue_depth)",
+          "legendFormat": "queue depth"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_analyst_reviews_total{outcome!=\"expired\"}[5m])) * 3600",
+          "legendFormat": "reviews/hour"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(tripwire_analyst_capacity_per_hour)",
+          "legendFormat": "capacity/hour"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_analyst_reviews_total{outcome=\"expired\"}[5m])) * 3600",
+          "legendFormat": "expired/hour"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "id": 11
+    },
+    {
+      "type": "timeseries",
+      "title": "Alerts (REVIEW + BLOCK) by true attack type",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(d.decided_ts, '1m'), coalesce(g.attack_type, 'normal') AS metric, count(*) AS value FROM decisions d LEFT JOIN ground_truth g USING (txn_id) WHERE $__timeFilter(d.decided_ts) AND d.decision <> 'ALLOW' GROUP BY 1, 2 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "stacking": {
+              "mode": "normal"
+            },
+            "fillOpacity": 40
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        }
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "id": 12
     }
   ]
 }

@@ -16,4 +16,8 @@ scrape_configs:
     static_configs: [{targets: ["stream-processor:8000"]}]
   - job_name: scorer
     static_configs: [{targets: ["scorer:8000"]}]
-  # Phase 4+: shadow-scorer, analyst-sim, label-joiner
+  - job_name: analyst-sim
+    static_configs: [{targets: ["analyst-sim:8000"]}]
+  - job_name: label-joiner
+    static_configs: [{targets: ["label-joiner:8000"]}]
+  # Phase 5: shadow-scorer

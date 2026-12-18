@@ -277,7 +277,7 @@
       "title": "",
       "options": {
         "mode": "markdown",
-        "content": "PSI drift, precision/recall by prediction-time cohort **with % labels still pending**, and champion vs shadow challenger land here in **Phases 4\u20135**."
+        "content": "Labels are delayed: a cohort's precision/recall is provisional until its pending % reaches 0 (30 min). PSI drift and champion vs shadow land in **Phase 5**."
       },
       "gridPos": {
         "x": 0,
@@ -289,7 +289,7 @@
     },
     {
       "type": "row",
-      "title": "Labels",
+      "title": "Labels arrive late: quality by prediction-time cohort",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -299,6 +299,169 @@
         "h": 1
       },
       "id": 6
+    },
+    {
+      "type": "timeseries",
+      "title": "Flagged txns still waiting for a label, per 5-min cohort",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT measured_at AS time, to_char(cohort_start AT TIME ZONE 'UTC', 'HH24:MI') AS metric, flagged_pending_pct AS value FROM cohort_metrics WHERE $__timeFilter(measured_at) AND flagged > 0 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 14,
+        "h": 9
+      },
+      "id": 7
+    },
+    {
+      "type": "timeseries",
+      "title": "Label delay (txn -> label known)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, source) (rate(tripwire_label_delay_seconds_bucket[1m])))",
+          "legendFormat": "{{source}} p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.9, sum by (le, source) (rate(tripwire_label_delay_seconds_bucket[1m])))",
+          "legendFormat": "{{source}} p90"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 14,
+        "y": 10,
+        "w": 10,
+        "h": 9
+      },
+      "id": 8
+    },
+    {
+      "type": "table",
+      "title": "Cohorts, latest measurement (labels vs ground truth)",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "postgres"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT cohort_start AS cohort, round(age_s / 60) AS age_min, txns, flagged, blocked, round(flagged_pending_pct::numeric, 1) AS pending_pct, round(precision_flagged::numeric, 3) AS precision_labels, round(recall_labelled::numeric, 3) AS recall_labels, round(true_precision::numeric, 3) AS true_precision, round(true_recall::numeric, 3) AS true_recall FROM (\nSELECT DISTINCT ON (cohort_start) *\nFROM cohort_metrics\nWHERE $__timeFilter(cohort_start) AND measured_at > now() - interval '5 minutes'\nORDER BY cohort_start, measured_at DESC\n) c ORDER BY cohort_start DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 9
+      },
+      "id": 9
+    },
+    {
+      "type": "timeseries",
+      "title": "Labels written per minute",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (source, is_fraud) (rate(tripwire_labels_total[2m])) * 60",
+          "legendFormat": "{{source}} fraud={{is_fraud}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "id": 10
     },
     {
       "type": "timeseries",
@@ -332,12 +495,12 @@
         }
       },
       "gridPos": {
-        "x": 0,
-        "y": 10,
-        "w": 24,
+        "x": 12,
+        "y": 28,
+        "w": 12,
         "h": 7
       },
-      "id": 7
+      "id": 11
     }
   ]
 }

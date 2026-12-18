@@ -4,9 +4,9 @@ Real-time fraud detection under live attack: an adversary simulator launches fra
 against a streaming scoring system (Kafka → Feast/Redis → LightGBM + SHAP), which detects,
 explains, degrades gracefully and adapts, all visible in Grafana.
 
-**Status: Phase 3 (model + scorer) complete.** See [PLAN.md](PLAN.md) for the phase
-plan, [results/phase1.md](results/phase1.md), [results/phase2.md](results/phase2.md) and
-[results/phase3.md](results/phase3.md) for what was measured. The full README lands in Phase 7.
+**Status: Phase 4 (delayed labels + monitoring) complete.** See [PLAN.md](PLAN.md) for the
+phase plan, and [results/phase1.md](results/phase1.md) through [results/phase4.md](results/phase4.md)
+for what was measured. The full README lands in Phase 7.
 
 ## Quick start
 
@@ -22,17 +22,19 @@ Prometheus: http://localhost:9090 · Kafka from the host: `localhost:9094`
 `make up` creates `.env` from `.env.example` on first run; change the passwords there.
 Behind a TLS-intercepting proxy, pass its CA: `make up EXTRA_CA_CERT=/path/to/ca.crt`.
 
-## Services (Phase 3)
+## Services (Phase 4)
 
 | Service | Role |
 |---|---|
 | kafka | KRaft broker, single node, topics from `config.yaml` |
 | redis | Redis Stack (RedisBloom for the compromised-device filter) |
-| postgres | decision log and label store (tables arrive in Phases 3–4) |
+| postgres | decision log, labels, ground truth (dashboards only), cohort metrics |
 | init | one-shot: topics, `sql/` migrations, `feast apply`, 30-day backfill (first run ~5 min) |
 | simulator | 300k-card population, normal traffic, attacks via `POST /attacks/{type}` (port 8001) |
-| stream-processor | exact windows + Redis primitives → Feast pushes, parquet landing, DLQ, chargebacks → Bloom |
+| stream-processor | exact windows + Redis primitives → Feast pushes, parquet landing (compacted every 10 min), DLQ, chargebacks → Bloom |
 | scorer | Kafka `transactions` → Feast → LightGBM → 3-band policy → SHAP reasons → `decisions` + Postgres; API on 8002 |
+| analyst-sim | review queue fed by REVIEW decisions: 300 reviews/h, highest score first, noisy verdicts → `analyst_reviews` |
+| label-joiner | chargebacks + analyst verdicts → `labels`; attack ground truth → `ground_truth`; cohort snapshot every 30 s |
 | probe | synthetic check: Kafka round trip, RedisBloom, Postgres write → Prometheus |
 | prometheus | scrapes services, evaluates `infra/prometheus/alerts.yml` |
 | grafana | SRE / ML / Business dashboards provisioned from `infra/grafana/` |

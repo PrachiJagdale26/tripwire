@@ -88,7 +88,7 @@ def test_chargeback_feeds_bloom(cfg):
                 "card_id": "c-test",
                 "device_id": device,
                 "amount": 10.0,
-                "event_ts_ms": 0,
+                "event_ts_ms": int(time.time() * 1000) - 60_000,
                 "chargeback_ts_ms": int(time.time() * 1000),
                 "source": "test",
             }

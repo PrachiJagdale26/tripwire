@@ -119,8 +119,10 @@ def build(cfg: Config, start_ms: int, end_ms: int, label_cutoff_ms: int, seed: i
     table = load_txns(data, start_ms, end_ms)
     labels, pending = load_labels(data, label_cutoff_ms)
     ids = table.column("txn_id")
-    is_pos = pc.is_in(ids, value_set=pa.array(labels["txn_id"])).to_numpy(zero_copy_only=False)
-    is_pending = pc.is_in(ids, value_set=pa.array(pending["txn_id"]))
+    # Typed explicitly: an empty pandas column becomes a `null` Arrow array, which is_in rejects.
+    pos_ids = pa.array(labels["txn_id"], type=pa.string())
+    is_pos = pc.is_in(ids, value_set=pos_ids).to_numpy(zero_copy_only=False)
+    is_pending = pc.is_in(ids, value_set=pa.array(pending["txn_id"], type=pa.string()))
     pending_in_window = int(pc.sum(is_pending).as_py() or 0)
 
     # Keep every positive and a seeded fraction of negatives; weights undo the sampling.

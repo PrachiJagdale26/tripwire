@@ -59,6 +59,7 @@ stream:
   batch_size: 500
   push_interval_ms: 200      # micro-batched Feast pushes (D3)
   parquet_flush_s: 30
+  compact_every_s: 600       # merge small live-*.parquet files: Feast re-reads every file per join
   ttl_s: {card_txns: 3700, merchant_hll: 4200, device_cards: 86400, card_devices: 2592000}
 
 feast:
@@ -84,7 +85,6 @@ training:
   negative_sample_rate: 0.1  # label-negative rows kept (weight 1/rate), all positives kept: the
                              # Feast file-store join costs ~270 s per 300k rows (results/phase3.md)
   join_chunk_hours: 1         # Feast point-in-time join in hourly chunks (memory: results/phase3.md)
-  review_capacity_per_hour: 300
   params: {num_leaves: 31, learning_rate: 0.05, num_boost_round: 400, min_data_in_leaf: 50,
            feature_fraction: 0.9, bagging_fraction: 0.8, bagging_freq: 1, early_stopping_rounds: 40}
 
@@ -94,3 +94,18 @@ scorer:
   max_batch: 50              # txns per Feast fetch; batches form only under backlog. 200-row
                              # fetches hit 117 ms p99 (results/phase3-feast-bench.json)
   log_flush_s: 1.0           # Postgres decision log: batched COPY
+
+analysts:                    # analyst-sim: works the REVIEW queue, highest score first
+  capacity_per_hour: 300     # also the review budget the threshold search plans for
+  fraud_detect_rate: 0.92    # P(analyst says fraud | fraud)
+  false_alarm_rate: 0.03     # P(analyst says fraud | legit)
+  sla_s: 900                 # reviews not reached within this expire unlabelled
+  min_review_s: 5            # no verdict sooner than this after the decision
+  metrics_port: 8000
+
+labels:                      # label-joiner + cohort snapshots
+  maturity_s: 1800           # = max chargeback delay (30 sim days x 60 s): after this, no label = legit
+  cohort_bucket_s: 300       # prediction-time cohorts of 5 minutes
+  cohort_horizon_s: 7200     # cohorts re-measured for 2 hours
+  snapshot_every_s: 30
+  metrics_port: 8000

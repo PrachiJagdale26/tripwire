@@ -12,6 +12,7 @@ from typing import Any
 
 OUT = Path(__file__).resolve().parents[1] / "infra/grafana/dashboards"
 PROM = {"type": "prometheus", "uid": "prometheus"}
+PG = {"type": "grafana-postgresql-datasource", "uid": "postgres"}
 Panel = dict[str, Any]
 
 
@@ -128,6 +129,65 @@ def ts(title: str, exprs: list[tuple[str, str]], unit: str = "short", stack: boo
         "fieldConfig": {"defaults": {"unit": unit, "custom": custom}, "overrides": []},
         "options": {"legend": {"displayMode": "list", "placement": "bottom"}},
     }
+
+
+def sql_ts(
+    title: str, sql: str, unit: str = "short", stack: bool = False, bars: bool = False
+) -> Panel:
+    custom: dict[str, Any] = {"stacking": {"mode": "normal"}, "fillOpacity": 40} if stack else {}
+    if bars:
+        custom.update(drawStyle="bars", fillOpacity=60)
+    return {
+        "type": "timeseries",
+        "title": title,
+        "datasource": PG,
+        "targets": [
+            {"refId": "A", "datasource": PG, "format": "time_series", "rawQuery": True,
+             "editorMode": "code", "rawSql": sql}
+        ],
+        "fieldConfig": {"defaults": {"unit": unit, "custom": custom}, "overrides": []},
+        "options": {"legend": {"displayMode": "list", "placement": "right"}},
+    }  # fmt: skip
+
+
+def sql_table(title: str, sql: str) -> Panel:
+    return {
+        "type": "table",
+        "title": title,
+        "datasource": PG,
+        "targets": [
+            {"refId": "A", "datasource": PG, "format": "table", "rawQuery": True,
+             "editorMode": "code", "rawSql": sql}
+        ],
+        "fieldConfig": {"defaults": {}, "overrides": []},
+        "options": {"showHeader": True},
+    }  # fmt: skip
+
+
+def sql_stat(title: str, sql: str, unit: str = "short") -> Panel:
+    return {
+        "type": "stat",
+        "title": title,
+        "datasource": PG,
+        "targets": [
+            {"refId": "A", "datasource": PG, "format": "table", "rawQuery": True,
+             "editorMode": "code", "rawSql": sql}
+        ],
+        "fieldConfig": {
+            "defaults": {"unit": unit, "color": {"mode": "fixed", "fixedColor": "green"}},
+            "overrides": [],
+        },
+        "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value",
+                    "graphMode": "none", "textMode": "value_and_name"},
+    }  # fmt: skip
+
+
+LATEST_COHORTS = """
+SELECT DISTINCT ON (cohort_start) *
+FROM cohort_metrics
+WHERE $__timeFilter(cohort_start) AND measured_at > now() - interval '5 minutes'
+ORDER BY cohort_start, measured_at DESC
+"""
 
 
 def text(md: str) -> Panel:
@@ -329,19 +389,71 @@ def ml() -> dict[str, Any]:
     )
     L.add(
         text(
-            "PSI drift, precision/recall by prediction-time cohort **with % labels still "
-            "pending**, and champion vs shadow challenger land here in **Phases 4–5**."
+            "Labels are delayed: a cohort's precision/recall is provisional until its "
+            "pending % reaches 0 (30 min). PSI drift and champion vs shadow land in **Phase 5**."
         ),
         24,
         2,
     )
-    L.row("Labels")
+    L.row("Labels arrive late: quality by prediction-time cohort")
+    L.add(
+        sql_ts(
+            "Flagged txns still waiting for a label, per 5-min cohort",
+            "SELECT measured_at AS time,"
+            " to_char(cohort_start AT TIME ZONE 'UTC', 'HH24:MI') AS metric,"
+            " flagged_pending_pct AS value FROM cohort_metrics"
+            " WHERE $__timeFilter(measured_at) AND flagged > 0 ORDER BY 1",
+            "percent",
+        ),
+        14,
+        9,
+    )
+    L.add(
+        ts(
+            "Label delay (txn -> label known)",
+            [
+                (q(0.5, "tripwire_label_delay_seconds", "source"), "{{source}} p50"),
+                (q(0.9, "tripwire_label_delay_seconds", "source"), "{{source}} p90"),
+            ],
+            "s",
+        ),
+        10,
+        9,
+    )
+    L.add(
+        sql_table(
+            "Cohorts, latest measurement (labels vs ground truth)",
+            "SELECT cohort_start AS cohort, round(age_s / 60) AS age_min, txns, flagged, blocked,"
+            " round(flagged_pending_pct::numeric, 1) AS pending_pct,"
+            " round(precision_flagged::numeric, 3) AS precision_labels,"
+            " round(recall_labelled::numeric, 3) AS recall_labels,"
+            " round(true_precision::numeric, 3) AS true_precision,"
+            " round(true_recall::numeric, 3) AS true_recall FROM ("
+            + LATEST_COHORTS
+            + ") c ORDER BY cohort_start DESC",
+        ),
+        24,
+        9,
+    )
+    L.add(
+        ts(
+            "Labels written per minute",
+            [
+                (
+                    "sum by (source, is_fraud) (rate(tripwire_labels_total[2m])) * 60",
+                    "{{source}} fraud={{is_fraud}}",
+                )
+            ],
+        ),
+        12,
+        7,
+    )
     L.add(
         ts(
             "Chargebacks released (delayed labels)",
             [("sum by (source) (rate(tripwire_sim_chargebacks_total[5m])) * 60", "{{source}}/min")],
         ),
-        24,
+        12,
         7,
     )
     return dashboard("tripwire-ml", "Tripwire · ML", L)
@@ -387,14 +499,71 @@ def business() -> dict[str, Any]:
         24,
         7,
     )
-    L.row("Money and queue")
+    L.row("Money (ground truth; labels lag by up to 30 min)")
     L.add(
-        text(
-            "$ fraud prevented, $ false-positive cost, analyst queue depth vs capacity and "
-            "alerts by attack type land here in **Phase 4**."
+        sql_stat(
+            "Fraud $ blocked (time range)",
+            'SELECT sum(prevented_usd) AS "fraud blocked" FROM (' + LATEST_COHORTS + ") c",
+            "currencyUSD",
         ),
-        24,
-        3,
+        6,
+        7,
+    )
+    L.add(
+        sql_stat(
+            "False-block cost (time range)",
+            'SELECT sum(false_block_cost_usd) AS "good customers blocked" FROM ('
+            + LATEST_COHORTS
+            + ") c",
+            "currencyUSD",
+        ),
+        6,
+        7,
+    )
+    L.add(
+        sql_ts(
+            "Per 5-min cohort: fraud $ blocked vs false-block cost",
+            'SELECT cohort_start AS time, prevented_usd AS "fraud blocked",'
+            ' false_block_cost_usd AS "false-block cost" FROM ('
+            + LATEST_COHORTS
+            + ") c ORDER BY 1",
+            "currencyUSD",
+            bars=True,
+        ),
+        12,
+        7,
+    )
+    L.row("Analysts and alerts")
+    L.add(
+        ts(
+            "Analyst queue vs capacity",
+            [
+                ("sum(tripwire_analyst_queue_depth)", "queue depth"),
+                (
+                    'sum(rate(tripwire_analyst_reviews_total{outcome!="expired"}[5m])) * 3600',
+                    "reviews/hour",
+                ),
+                ("sum(tripwire_analyst_capacity_per_hour)", "capacity/hour"),
+                (
+                    'sum(rate(tripwire_analyst_reviews_total{outcome="expired"}[5m])) * 3600',
+                    "expired/hour",
+                ),
+            ],
+        ),
+        12,
+        8,
+    )
+    L.add(
+        sql_ts(
+            "Alerts (REVIEW + BLOCK) by true attack type",
+            "SELECT $__timeGroupAlias(d.decided_ts, '1m'),"
+            " coalesce(g.attack_type, 'normal') AS metric,"
+            " count(*) AS value FROM decisions d LEFT JOIN ground_truth g USING (txn_id)"
+            " WHERE $__timeFilter(d.decided_ts) AND d.decision <> 'ALLOW' GROUP BY 1, 2 ORDER BY 1",
+            stack=True,
+        ),
+        12,
+        8,
     )
     return dashboard("tripwire-business", "Tripwire · Business", L)
 
