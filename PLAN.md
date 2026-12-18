@@ -1,6 +1,6 @@
 # Tripwire: repo tree and phase plan
 
-Status: **approved 2026-12-17. Phase 2 complete** (see results/phase1.md, results/phase2.md).
+Status: **approved 2026-12-17. Phase 3 complete** (see results/phase1.md – phase3.md).
 
 ## 1. Decisions to approve first
 
@@ -148,6 +148,7 @@ Each phase ends with `make check` green, services running, the acceptance checks
 - **Accept:** registry folder complete; monotonicity unit-tested; every decision row has version, thresholds and timestamps; load test p50/p95/p99 per stage recorded at 200/500/1000 TPS.
 
 ### Phase 4: Labels + monitoring
+- Carry-overs from Phase 3: compact `data/offline/*/live-*.parquet` (training time grows with file count); decide whether `make up` should train when no champion exists.
 - Analyst simulator (capacity, noise), label joiner, cohort metrics with "% labels pending", three provisioned dashboards, shared annotations.
 - **Accept:** labels arrive with the configured delays; cohort table shows pending % falling over time; every dashboard panel has data; launching an attack shows an annotation on all three.
 

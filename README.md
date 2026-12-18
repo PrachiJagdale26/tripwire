@@ -4,8 +4,9 @@ Real-time fraud detection under live attack: an adversary simulator launches fra
 against a streaming scoring system (Kafka → Feast/Redis → LightGBM + SHAP), which detects,
 explains, degrades gracefully and adapts, all visible in Grafana.
 
-**Status: Phase 2 (simulator + stream processor) complete.** See [PLAN.md](PLAN.md) for the phase
-plan, [results/phase1.md](results/phase1.md) and [results/phase2.md](results/phase2.md) for what was measured. The full README lands in Phase 7.
+**Status: Phase 3 (model + scorer) complete.** See [PLAN.md](PLAN.md) for the phase
+plan, [results/phase1.md](results/phase1.md), [results/phase2.md](results/phase2.md) and
+[results/phase3.md](results/phase3.md) for what was measured. The full README lands in Phase 7.
 
 ## Quick start
 
@@ -21,7 +22,7 @@ Prometheus: http://localhost:9090 · Kafka from the host: `localhost:9094`
 `make up` creates `.env` from `.env.example` on first run; change the passwords there.
 Behind a TLS-intercepting proxy, pass its CA: `make up EXTRA_CA_CERT=/path/to/ca.crt`.
 
-## Services (Phase 2)
+## Services (Phase 3)
 
 | Service | Role |
 |---|---|
@@ -31,11 +32,12 @@ Behind a TLS-intercepting proxy, pass its CA: `make up EXTRA_CA_CERT=/path/to/ca
 | init | one-shot: topics, `sql/` migrations, `feast apply`, 30-day backfill (first run ~5 min) |
 | simulator | 300k-card population, normal traffic, attacks via `POST /attacks/{type}` (port 8001) |
 | stream-processor | exact windows + Redis primitives → Feast pushes, parquet landing, DLQ, chargebacks → Bloom |
+| scorer | Kafka `transactions` → Feast → LightGBM → 3-band policy → SHAP reasons → `decisions` + Postgres; API on 8002 |
 | probe | synthetic check: Kafka round trip, RedisBloom, Postgres write → Prometheus |
 | prometheus | scrapes services, evaluates `infra/prometheus/alerts.yml` |
 | grafana | SRE / ML / Business dashboards provisioned from `infra/grafana/` |
 
-## Driving it (Phase 2)
+## Driving it
 
 ```bash
 make attack TYPE=card_testing DURATION=60   # or account_takeover, mule_ring, adaptive
@@ -48,3 +50,13 @@ make traffic TPS=500
 ```bash
 make backfill FORCE=1
 ```
+
+```bash
+make train PROMOTE=1      # ~15 min: point-in-time training set, LightGBM, thresholds, registry
+```
+
+```bash
+make loadtest             # scoring latency per stage at 200/500/1000 TPS
+```
+
+A fresh `make up` has no model: the scorer stays idle until `make train` registers a champion.

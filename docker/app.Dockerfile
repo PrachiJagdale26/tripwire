@@ -15,6 +15,14 @@ ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     UV_LINK_MODE=copy \
     PYTHONUNBUFFERED=1
 
+# LightGBM links against the GNU OpenMP runtime. Behind a proxy (HTTPS_PROXY build arg),
+# apt goes through it over HTTPS; the proxy setting is not kept in the image.
+ARG HTTPS_PROXY
+RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
+    && if [ -n "$HTTPS_PROXY" ]; then \
+         echo "Acquire::https::Proxy \"$HTTPS_PROXY\";" > /etc/apt/apt.conf.d/99proxy; fi \
+    && apt-get update && apt-get install -y --no-install-recommends libgomp1 \
+    && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99proxy
 RUN pip install --no-cache-dir uv==0.11.32
 
 WORKDIR /app

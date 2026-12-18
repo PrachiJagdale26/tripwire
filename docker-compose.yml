@@ -103,6 +103,24 @@ services:
       retries: 10
       start_period: 15s
 
+  scorer:
+    <<: *app
+    command: ["python", "-m", "tripwire.scorer.main"]
+    ports: ["8002:8002"]
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+    depends_on:
+      init: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:   # healthy once serving HTTP; /health says whether a model is loaded
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
   probe:
     <<: *app
     command: ["python", "-m", "tripwire.probe.main"]

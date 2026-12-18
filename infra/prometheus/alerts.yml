@@ -39,3 +39,21 @@ groups:
         labels: {severity: ticket}
         annotations:
           summary: "{{ $labels.group }} is {{ $value }} messages behind"
+      - alert: ScoringLatencyOverBudget
+        expr: histogram_quantile(0.99, sum by (le) (rate(tripwire_scorer_latency_seconds_bucket[2m]))) > 0.05
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Scoring p99 is {{ $value | humanizeDuration }} (budget 50 ms)"
+      - alert: DecisionLogFailing
+        expr: sum(rate(tripwire_decision_log_dropped_total[1m])) > 0 or sum(rate(tripwire_decision_log_failures_total[1m])) > 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Decision log rows are failing or being dropped: audit trail incomplete"
+      - alert: ScorerHasNoModel
+        expr: sum(rate(tripwire_sim_events_total[1m])) > 0 and absent(tripwire_model_info)
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "Transactions are flowing but no model is serving (run make train)"

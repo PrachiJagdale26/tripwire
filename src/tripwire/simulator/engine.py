@@ -51,7 +51,7 @@ class Simulator:
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         s = cfg.simulator
-        self.pop = Population.build(s.seed, s.n_cards, s.n_merchants)
+        self.pop = Population.build(s.seed, s.n_cards, s.n_merchants, s.normal_new_device_rate)
         self.rng = np.random.default_rng(s.seed + 1)
         self.tps = s.tps
         self.campaigns: dict[str, Campaign] = {}

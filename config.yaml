@@ -41,6 +41,7 @@ simulator:
   api_port: 8001
   metrics_port: 8000
   seconds_per_sim_day: 60    # chargeback delays (1–30 days) are compressed by this
+  normal_new_device_rate: 0.03  # legit txns from a one-off device (new phone, new browser)
   chargeback:
     min_days: 1
     max_days: 30
@@ -67,5 +68,29 @@ feast:
 backfill:
   history_days: 30
   history_rate_per_card_day: 1
-  training_hours: 4          # at the live rate, with campaigns injected
-  campaigns_per_hour: {card_testing: 1, account_takeover: 1, mule_ring: 1, adaptive: 1}
+  training_hours: 6          # at the live rate, with campaigns injected
+  campaign_every_min: 10     # attack types take turns, so every hour holds all four
+
+costs:                       # dollars; drive sample weights and the threshold search
+  fraud_floor_usd: 25        # minimum loss per missed fraud: a validated test card is resold
+  false_block_usd: 10        # blocking a good customer: friction, support call, churn risk
+  review_usd: 3              # analyst time per review
+  review_catch_rate: 0.9     # share of reviewed fraud an analyst confirms
+
+training:
+  models_dir: models         # file registry; /app/models in containers
+  val_hours: 1               # time splits: train | val (thresholds) | test (report), oldest first
+  test_hours: 1
+  negative_sample_rate: 0.1  # label-negative rows kept (weight 1/rate), all positives kept: the
+                             # Feast file-store join costs ~270 s per 300k rows (results/phase3.md)
+  join_chunk_hours: 1         # Feast point-in-time join in hourly chunks (memory: results/phase3.md)
+  review_capacity_per_hour: 300
+  params: {num_leaves: 31, learning_rate: 0.05, num_boost_round: 400, min_data_in_leaf: 50,
+           feature_fraction: 0.9, bagging_fraction: 0.8, bagging_freq: 1, early_stopping_rounds: 40}
+
+scorer:
+  api_port: 8002
+  metrics_port: 8000
+  max_batch: 50              # txns per Feast fetch; batches form only under backlog. 200-row
+                             # fetches hit 117 ms p99 (results/phase3-feast-bench.json)
+  log_flush_s: 1.0           # Postgres decision log: batched COPY

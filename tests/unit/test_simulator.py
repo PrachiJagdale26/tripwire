@@ -148,3 +148,16 @@ def test_chargeback_delay_compressed():
 
 def test_attack_params_defaults():
     assert isinstance(CFG.attacks["mule_ring"], AttackParams)
+
+
+def test_normal_traffic_has_legit_device_churn():
+    pop = Population.build(7, 5000, 800, new_device_rate=0.05)
+    rng = np.random.default_rng(0)
+    cards = rng.integers(0, 5000, 20_000)
+    ev = pop.normal_events(rng, cards, np.zeros(20_000, dtype=np.int64))
+    ids = pop.device_id(cards, ev["device_slot"])
+    fresh = np.char.startswith(ids.astype(str), "dn")
+    assert 0.04 < fresh.mean() < 0.06
+    assert len(set(ids[fresh])) == fresh.sum(), "one-off devices are not shared"
+    own = Population.device_id(np.array([3]), np.array([1]))[0]
+    assert own == "d00000007"

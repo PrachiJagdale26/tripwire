@@ -4,7 +4,7 @@ COMPOSE := docker compose
 # Behind a TLS-intercepting proxy: make up EXTRA_CA_CERT=/path/to/ca.crt
 EXTRA_CA_CERT ?=
 
-.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards
+.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -61,6 +61,18 @@ backfill: ## Generate 30 days of history + a training window, seed online store 
 
 batch-profile: ## Recompute the 30-day card profiles from the offline store and materialise
 	$(COMPOSE) run --rm --no-deps init python -m tripwire.stream.batch_profile
+
+train: ## Train, pick thresholds, evaluate, register (PROMOTE=1 makes it champion)
+	$(COMPOSE) run --rm --no-deps -v ./models:/app/models init \
+	  python -m tripwire.training.train $(if $(PROMOTE),--promote,)
+
+bench-feast: ## D4: Feast online fetch latency with/without ODFVs -> results/phase3-feast-bench.json
+	$(COMPOSE) run --rm --no-deps -v ./scripts:/app/scripts -v ./results:/app/results init \
+	  python scripts/bench_online.py
+
+loadtest: ## Scoring latency per stage at 200/500/1000 TPS -> results/phase3-loadtest.json
+	TRIPWIRE__GRAFANA__URL=http://localhost:3000 uv run --env-file .env \
+	  python scripts/loadtest.py $(or $(LEVELS),200 500 1000)
 
 attack: ## Launch an attack: make attack TYPE=card_testing [DURATION=60]
 	@curl -s -X POST localhost:8001/attacks/$(TYPE) -H 'content-type: application/json' \

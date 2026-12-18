@@ -85,6 +85,7 @@ class SimulatorConfig(BaseModel):
     api_port: int = 8001
     metrics_port: int = 8000
     seconds_per_sim_day: float = 60
+    normal_new_device_rate: float = 0.03
     chargeback: ChargebackConfig = Field(default_factory=ChargebackConfig)
 
 
@@ -111,8 +112,32 @@ class FeastConfig(BaseModel):
 class BackfillConfig(BaseModel):
     history_days: int = 30
     history_rate_per_card_day: float = 1
-    training_hours: float = 4
-    campaigns_per_hour: dict[str, float] = Field(default_factory=dict)
+    training_hours: float = 6
+    campaign_every_min: float = 10  # attack types take turns, so every hour holds all four
+
+
+class CostConfig(BaseModel):
+    fraud_floor_usd: float = 25
+    false_block_usd: float = 10
+    review_usd: float = 3
+    review_catch_rate: float = 0.9
+
+
+class TrainingConfig(BaseModel):
+    models_dir: str = "models"
+    val_hours: float = 1
+    test_hours: float = 1
+    negative_sample_rate: float = 0.1
+    join_chunk_hours: float = 1
+    review_capacity_per_hour: float = 300
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class ScorerConfig(BaseModel):
+    api_port: int = 8002
+    metrics_port: int = 8000
+    max_batch: int = 50
+    log_flush_s: float = 1.0
 
 
 class Config(BaseModel):
@@ -126,6 +151,9 @@ class Config(BaseModel):
     stream: StreamConfig = Field(default_factory=StreamConfig)
     feast: FeastConfig = Field(default_factory=FeastConfig)
     backfill: BackfillConfig = Field(default_factory=BackfillConfig)
+    costs: CostConfig = Field(default_factory=CostConfig)
+    training: TrainingConfig = Field(default_factory=TrainingConfig)
+    scorer: ScorerConfig = Field(default_factory=ScorerConfig)
 
 
 def apply_env_overrides(raw: dict[str, Any], env: dict[str, str]) -> dict[str, Any]:

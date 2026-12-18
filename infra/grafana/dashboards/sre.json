@@ -552,7 +552,7 @@
     },
     {
       "type": "row",
-      "title": "Scoring pipeline",
+      "title": "Scoring pipeline (budget: p99 < 50 ms, Kafka read -> decision)",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -564,19 +564,238 @@
       "id": 11
     },
     {
-      "type": "text",
-      "title": "",
+      "type": "timeseries",
+      "title": "Scoring latency per txn",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket[1m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket[1m])))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_scorer_latency_seconds_bucket[1m])))",
+          "legendFormat": "p99"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(0.05)",
+          "legendFormat": "budget"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
       "options": {
-        "mode": "markdown",
-        "content": "Per-stage scoring latency p50/p95/p99, error-budget burn and degraded-mode rate land here in **Phase 3** (scorer) and **Phase 5** (chaos)."
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
       },
       "gridPos": {
         "x": 0,
         "y": 23,
-        "w": 24,
-        "h": 3
+        "w": 8,
+        "h": 8
       },
       "id": 12
+    },
+    {
+      "type": "timeseries",
+      "title": "Stage p99 (per txn)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, stage) (rate(tripwire_scorer_stage_seconds_bucket[1m])))",
+          "legendFormat": "{{stage}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "id": 13
+    },
+    {
+      "type": "timeseries",
+      "title": "Event time -> decision",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, job) (rate(tripwire_decision_e2e_seconds_bucket[1m])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(tripwire_decision_e2e_seconds_bucket[1m])))",
+          "legendFormat": "p99"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(tripwire_consumer_lag_messages{group=\"scorer\"})",
+          "legendFormat": "lag (msgs)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 23,
+        "w": 8,
+        "h": 8
+      },
+      "id": 14
+    },
+    {
+      "type": "timeseries",
+      "title": "Decision log (Postgres)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_decision_log_rows_total[1m]))",
+          "legendFormat": "rows written/s"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_decision_log_dropped_total[1m]))",
+          "legendFormat": "dropped/s"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_decision_log_failures_total[1m]))",
+          "legendFormat": "failed writes/s"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 31,
+        "w": 12,
+        "h": 6
+      },
+      "id": 15
+    },
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "Error-budget burn and degraded-mode (rules fallback) rate land here in **Phase 5**."
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 12,
+        "h": 6
+      },
+      "id": 16
     },
     {
       "type": "row",
@@ -585,11 +804,11 @@
       "panels": [],
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 37,
         "w": 24,
         "h": 1
       },
-      "id": 13
+      "id": 17
     },
     {
       "type": "timeseries",
@@ -633,11 +852,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 38,
         "w": 24,
         "h": 7
       },
-      "id": 14
+      "id": 18
     }
   ]
 }

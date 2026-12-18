@@ -222,14 +222,59 @@ def sre() -> dict[str, Any]:
         8,
         8,
     )
-    L.row("Scoring pipeline")
+    L.row("Scoring pipeline (budget: p99 < 50 ms, Kafka read -> decision)")
     L.add(
-        text(
-            "Per-stage scoring latency p50/p95/p99, error-budget burn and degraded-mode "
-            "rate land here in **Phase 3** (scorer) and **Phase 5** (chaos)."
+        ts(
+            "Scoring latency per txn",
+            [
+                (q(0.5, "tripwire_scorer_latency_seconds", "job"), "p50"),
+                (q(0.95, "tripwire_scorer_latency_seconds", "job"), "p95"),
+                (q(0.99, "tripwire_scorer_latency_seconds", "job"), "p99"),
+                ("vector(0.05)", "budget"),
+            ],
+            "s",
         ),
-        24,
-        3,
+        8,
+        8,
+    )
+    L.add(
+        ts(
+            "Stage p99 (per txn)",
+            [(q(0.99, "tripwire_scorer_stage_seconds", "stage"), "{{stage}}")],
+            "s",
+        ),
+        8,
+        8,
+    )
+    L.add(
+        ts(
+            "Event time -> decision",
+            [
+                (q(0.5, "tripwire_decision_e2e_seconds", "job"), "p50"),
+                (q(0.99, "tripwire_decision_e2e_seconds", "job"), "p99"),
+                ('sum(tripwire_consumer_lag_messages{group="scorer"})', "lag (msgs)"),
+            ],
+            "s",
+        ),
+        8,
+        8,
+    )
+    L.add(
+        ts(
+            "Decision log (Postgres)",
+            [
+                ("sum(rate(tripwire_decision_log_rows_total[1m]))", "rows written/s"),
+                ("sum(rate(tripwire_decision_log_dropped_total[1m]))", "dropped/s"),
+                ("sum(rate(tripwire_decision_log_failures_total[1m]))", "failed writes/s"),
+            ],
+        ),
+        12,
+        6,
+    )
+    L.add(
+        text("Error-budget burn and degraded-mode (rules fallback) rate land here in **Phase 5**."),
+        12,
+        6,
     )
     L.row("Probe")
     L.add(
@@ -249,15 +294,46 @@ def sre() -> dict[str, Any]:
 
 def ml() -> dict[str, Any]:
     L = Layout()
-    L.row("Model quality")
+    L.row("Serving model")
+    champ = stat(
+        "Champion",
+        "max by (version, review, block) (tripwire_model_info)",
+        "{{version}} · review ≥ {{review}} · block ≥ {{block}}",
+        green_from=0,
+    )
+    champ["targets"][0]["instant"] = True  # the model serving now, not every one in range
+    champ["options"]["textMode"] = "name"
+    L.add(champ, 8, 6)
+    L.add(
+        ts(
+            "Decisions by band",
+            [("sum by (decision) (rate(tripwire_decisions_total[1m]))", "{{decision}}")],
+            "ops",
+            stack=True,
+        ),
+        8,
+        6,
+    )
+    L.add(
+        ts(
+            "Score quantiles",
+            [
+                (q(0.5, "tripwire_score", "job"), "p50"),
+                (q(0.99, "tripwire_score", "job"), "p99"),
+                (q(0.999, "tripwire_score", "job"), "p99.9"),
+            ],
+            "percentunit",
+        ),
+        8,
+        6,
+    )
     L.add(
         text(
-            "PSI drift, score distribution, precision/recall by prediction-time cohort "
-            "**with % labels still pending**, and champion vs shadow challenger land here in "
-            "**Phases 3–5**. Shared annotations are already wired."
+            "PSI drift, precision/recall by prediction-time cohort **with % labels still "
+            "pending**, and champion vs shadow challenger land here in **Phases 4–5**."
         ),
         24,
-        3,
+        2,
     )
     L.row("Labels")
     L.add(
@@ -298,6 +374,18 @@ def business() -> dict[str, Any]:
         ),
         8,
         8,
+    )
+    L.row("Decisions")
+    L.add(
+        ts(
+            "Blocked and sent to review (per minute)",
+            [
+                ('sum(rate(tripwire_decisions_total{decision="BLOCK"}[1m])) * 60', "blocked/min"),
+                ('sum(rate(tripwire_decisions_total{decision="REVIEW"}[1m])) * 60', "review/min"),
+            ],
+        ),
+        24,
+        7,
     )
     L.row("Money and queue")
     L.add(

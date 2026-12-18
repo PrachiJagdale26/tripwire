@@ -14,6 +14,7 @@ Run: python -m tripwire.simulator.backfill [--force]   (make backfill)
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import time
 from pathlib import Path
@@ -26,12 +27,14 @@ import redis
 from tripwire.common.config import Config, get_config
 from tripwire.common.feast_store import get_store
 from tripwire.common.log import setup_logging
-from tripwire.simulator.attacks import Campaign
+from tripwire.simulator.attacks import ATTACK_TYPES, Campaign
 from tripwire.simulator.engine import chargeback_delay_ms
 from tripwire.simulator.population import MCC_CODES, MCC_ONLINE, Population, txn_ids
 from tripwire.stream.batch_profile import compute_profile
 from tripwire.stream.primitives import Primitives
 from tripwire.stream.windows import DAY, HOUR, OfflineWindows
+
+VELOCITY_KEYS = [f"txn_{k}_{w}" for w in ("1m", "10m", "1h") for k in ("count", "sum")]
 
 log = logging.getLogger("tripwire.backfill")
 
@@ -90,38 +93,55 @@ def campaigns(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     recs: list[dict[str, Any]] = []
     truth: list[dict[str, Any]] = []
+    # Attack types take turns every `campaign_every_min`, with a little jitter, so every
+    # time split (train / val / test) holds every attack type.
     end = start_ms + int(hours * HOUR)
-    for attack_type, per_hour in cfg.backfill.campaigns_per_hour.items():
-        for _ in range(int(rng.poisson(per_hour * hours))):
-            params = cfg.attacks[attack_type]
-            begin = int(rng.integers(start_ms, max(start_ms + 1, end - params.duration_s * 1000)))
-            camp = Campaign(
-                attack_type, params, begin, pop, np.random.default_rng(int(rng.integers(0, 2**31)))
-            )
-            for now in range(begin + 1000, camp.end_ms + 1, 1000):
-                for r in camp.generate(now, 1.0):
-                    recs.append(r)
-                    truth.append(
-                        {
-                            "txn_id": r["txn_id"],
-                            "campaign_id": camp.campaign_id,
-                            "attack_type": attack_type,
-                            "event_ts_ms": r["event_ts_ms"],
-                        }
-                    )
+    types = list(ATTACK_TYPES)
+    step = int(cfg.backfill.campaign_every_min * 60_000)
+    for i, slot in enumerate(range(start_ms + step // 4, end, step)):
+        attack_type = types[i % len(types)]
+        params = cfg.attacks[attack_type]
+        begin = slot + int(rng.integers(0, step // 4))
+        if begin + params.duration_s * 1000 > end:
+            break
+        camp = Campaign(
+            attack_type, params, begin, pop, np.random.default_rng(int(rng.integers(0, 2**31)))
+        )
+        for now in range(begin + 1000, camp.end_ms + 1, 1000):
+            for r in camp.generate(now, 1.0):
+                recs.append(r)
+                truth.append(
+                    {
+                        "txn_id": r["txn_id"],
+                        "campaign_id": camp.campaign_id,
+                        "attack_type": attack_type,
+                        "event_ts_ms": r["event_ts_ms"],
+                    }
+                )
     return pd.DataFrame(recs), pd.DataFrame(truth)
 
 
 def offline_features(events: pd.DataFrame, emit_from_ms: int) -> dict[str, pd.DataFrame]:
+    """Replay events through the shared window code. Columns are collected as lists
+    (not one dict per row) so a 6-hour window fits in memory next to the stack."""
     win = OfflineWindows()
-    vel_rows, dev_rows = [], []
+    vel_keys = [*VELOCITY_KEYS, "distinct_merchants_1h"]
+    vel: dict[str, list] = {k: [] for k in ["card_id", *vel_keys, "event_ts_ms"]}
+    dev: dict[str, list] = {"device_id": [], "cards_per_device_24h": [], "event_ts_ms": []}
     cols = ["card_id", "device_id", "merchant_id", "event_ts_ms", "amount"]
     for c, d, m, ts, a in events[cols].itertuples(index=False, name=None):
-        vel, ndev = win.update(c, d, m, ts, a)
+        v, ndev = win.update(c, d, m, ts, a)
         if ts >= emit_from_ms:
-            vel_rows.append({"card_id": c, **vel, "velocity_as_of_ms": ts, "event_ts_ms": ts})
-            dev_rows.append({"device_id": d, "cards_per_device_24h": ndev, "event_ts_ms": ts})
-    return {"card_velocity": pd.DataFrame(vel_rows), "device_graph": pd.DataFrame(dev_rows)}
+            vel["card_id"].append(c)
+            for k in vel_keys:
+                vel[k].append(v[k])
+            vel["event_ts_ms"].append(ts)
+            dev["device_id"].append(d)
+            dev["cards_per_device_24h"].append(ndev)
+            dev["event_ts_ms"].append(ts)
+    vdf = pd.DataFrame(vel)
+    vdf["velocity_as_of_ms"] = vdf["event_ts_ms"]
+    return {"card_velocity": vdf, "device_graph": pd.DataFrame(dev)}
 
 
 def with_ts(df: pd.DataFrame) -> pd.DataFrame:
@@ -150,7 +170,7 @@ def run(cfg: Config, force: bool = False) -> None:
         d.mkdir(parents=True, exist_ok=True)
     s, b = cfg.simulator, cfg.backfill
     t0 = time.perf_counter()
-    pop = Population.build(s.seed, s.n_cards, s.n_merchants)
+    pop = Population.build(s.seed, s.n_cards, s.n_merchants, s.normal_new_device_rate)
     rng = np.random.default_rng(s.seed + 100)
     now = int(time.time() * 1000)
     win_start = now - int(b.training_hours * HOUR)
@@ -163,16 +183,21 @@ def run(cfg: Config, force: bool = False) -> None:
     events = pd.concat([hist, window], ignore_index=True).sort_values(
         "event_ts_ms", kind="stable", ignore_index=True
     )
+    n_hist, n_attack = len(hist), len(attack)
+    del hist, live, attack  # free memory: ~13M rows of strings
     log.info(
         "generated %d history + %d window txns (%d attack) in %.1fs",
-        len(hist),
+        n_hist,
         len(window),
-        len(attack),
+        n_attack,
         time.perf_counter() - t0,
     )
 
     with_ts(events).to_parquet(off / "transactions" / "backfill.parquet", index=False)
     truth.to_parquet(data / "ground_truth" / "attacks-backfill.parquet", index=False)
+    (data / "backfill.json").write_text(
+        json.dumps({"window_start_ms": win_start, "window_end_ms": now, "seed": s.seed}) + "\n"
+    )
 
     # Labels: chargebacks with arrival times (training only uses matured ones).
     attack_of = dict(zip(truth["txn_id"], truth["attack_type"], strict=True))

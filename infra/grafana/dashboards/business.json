@@ -216,7 +216,7 @@
     },
     {
       "type": "row",
-      "title": "Money and queue",
+      "title": "Decisions",
       "collapsed": false,
       "panels": [],
       "gridPos": {
@@ -228,6 +228,67 @@
       "id": 4
     },
     {
+      "type": "timeseries",
+      "title": "Blocked and sent to review (per minute)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_decisions_total{decision=\"BLOCK\"}[1m])) * 60",
+          "legendFormat": "blocked/min"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum(rate(tripwire_decisions_total{decision=\"REVIEW\"}[1m])) * 60",
+          "legendFormat": "review/min"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 7
+      },
+      "id": 5
+    },
+    {
+      "type": "row",
+      "title": "Money and queue",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "id": 6
+    },
+    {
       "type": "text",
       "title": "",
       "options": {
@@ -236,11 +297,11 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 18,
         "w": 24,
         "h": 3
       },
-      "id": 5
+      "id": 7
     }
   ]
 }

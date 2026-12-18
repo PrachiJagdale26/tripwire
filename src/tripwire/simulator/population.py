@@ -72,9 +72,12 @@ class Population:
     merchant_city: np.ndarray
     pool_offsets: np.ndarray  # (n_cities * n_mccs + 1,) into merchant order
     pool_order: np.ndarray
+    new_device_rate: float = 0.0  # share of normal txns from a one-off device
 
     @classmethod
-    def build(cls, seed: int, n_cards: int, n_merchants: int) -> Population:
+    def build(
+        cls, seed: int, n_cards: int, n_merchants: int, new_device_rate: float = 0.0
+    ) -> Population:
         rng = np.random.default_rng(seed)
         n_mcc, n_city = len(MCCS), len(CITIES)
         city = rng.integers(0, n_city, n_cards)
@@ -104,6 +107,7 @@ class Population:
             merchant_city=m_city,
             pool_offsets=offsets,
             pool_order=order,
+            new_device_rate=new_device_rate,
         )
 
     # ---- identifiers -------------------------------------------------------------
@@ -118,7 +122,12 @@ class Population:
 
     @staticmethod
     def device_id(i: np.ndarray, slot: np.ndarray) -> np.ndarray:
-        return np.char.add("d", np.char.zfill((np.asarray(i) * 2 + slot).astype(str), 8))
+        """Slots 0-1: the card's own devices. Slot >= 2: a one-off device (new phone,
+        new browser, a partner's laptop), unique to that slot value."""
+        i, slot = np.asarray(i), np.asarray(slot)
+        own = np.char.add("d", np.char.zfill((i * 2 + np.minimum(slot, 1)).astype(str), 8))
+        fresh = np.char.add("dn", np.char.zfill(slot.astype(str), 13))
+        return np.where(slot >= 2, fresh, own)
 
     @staticmethod
     def ip(i: np.ndarray) -> np.ndarray:
@@ -162,6 +171,9 @@ class Population:
         amount = np.exp(self.amt_mu[cards] + self.amt_sigma[cards] * rng.standard_normal(n))
         amount = np.round(np.maximum(amount * MCC_MULT[mcc], 0.5), 2)
         slot = np.where((self.n_devices[cards] > 1) & (rng.random(n) < 0.25), 1, 0)
+        # Legitimate device churn: without it "new device" alone would flag fraud perfectly.
+        fresh = rng.random(n) < self.new_device_rate
+        slot = np.where(fresh, rng.integers(2, 10**12, n), slot)
         loc = self.home[cards] + rng.normal(0, 0.02, (n, 2))
         return {
             "card_idx": cards,
