@@ -11,3 +11,6 @@ models/*
 docker/certs/*
 !docker/certs/.gitkeep
 .ipynb_checkpoints/
+
+# git bundle backups of this repo
+*.bundle
