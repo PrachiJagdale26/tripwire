@@ -1,0 +1,137 @@
+{
+  "started": "2026-12-18T17:33:38Z",
+  "acts": [
+    {
+      "act": 1,
+      "title": "normal traffic",
+      "t_s": 94.8,
+      "normal": {
+        "txns": 11970,
+        "blocked_pct": 0.01670843776106934,
+        "review_pct": 0.0
+      }
+    },
+    {
+      "act": 2,
+      "title": "card testing attack -> detection",
+      "t_s": 156.2,
+      "campaign": "card_testing-0001",
+      "txns": 1082,
+      "caught_pct": 71.07,
+      "bloom_hits": 945,
+      "bloom_hits_normal_before": 0
+    },
+    {
+      "act": 3,
+      "title": "adaptive attacker evades",
+      "t_s": 216.7,
+      "campaign": "adaptive-0002",
+      "timeline": [
+        {
+          "t_s": 217,
+          "level": 0,
+          "caught_pct": 0.0
+        },
+        {
+          "t_s": 227,
+          "level": 1,
+          "caught_pct": 43.262411347517734
+        },
+        {
+          "t_s": 237,
+          "level": 1,
+          "caught_pct": 57.0945945945946
+        },
+        {
+          "t_s": 247,
+          "level": 1,
+          "caught_pct": 68.52678571428571
+        },
+        {
+          "t_s": 257,
+          "level": 1,
+          "caught_pct": 86.38297872340426
+        },
+        {
+          "t_s": 267,
+          "level": 1,
+          "caught_pct": 86.58008658008657
+        },
+        {
+          "t_s": 278,
+          "level": 2,
+          "caught_pct": 58.62831858407079
+        },
+        {
+          "t_s": 288,
+          "level": 2,
+          "caught_pct": 23.83177570093458
+        },
+        {
+          "t_s": 298,
+          "level": 2,
+          "caught_pct": 0.0
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "title": "drift alert",
+      "t_s": 297.7,
+      "psi_top": {
+        "txn_count_10m": 0.3494,
+        "cards_per_device_24h": 0.2482,
+        "is_new_device": 0.0638
+      },
+      "alert_since_s": {
+        "firing": 295,
+        "pending": 175
+      }
+    },
+    {
+      "act": 5,
+      "title": "retrain -> shadow -> promotion",
+      "t_s": 298.0,
+      "states": [
+        "waiting_for_labels",
+        "training",
+        "shadow",
+        "cooldown"
+      ],
+      "verdict": "promoted",
+      "challenger": "m20261218-174151",
+      "evaluation": {
+        "txns": 11369,
+        "labelled_fraud": 610,
+        "champion_net_usd": 0.0,
+        "challenger_net_usd": 12968.29,
+        "champion_fraud_caught": 0,
+        "challenger_fraud_caught": 609,
+        "champion_legit_blocked": 0,
+        "challenger_legit_blocked": 233
+      }
+    },
+    {
+      "act": 6,
+      "title": "recovery",
+      "t_s": 620.4,
+      "caught_before_pct": 0.0,
+      "caught_after_pct": 100.0,
+      "txns_after": 890,
+      "normal_before": {
+        "txns": 22041,
+        "blocked_pct": 0.004536999228710131,
+        "review_pct": 0.0
+      },
+      "normal_after": {
+        "txns": 11967,
+        "blocked_pct": 0.0250689395838556,
+        "review_pct": 0.0
+      },
+      "attacker_level": 2
+    }
+  ],
+  "seed_champion": "m20261218-173450",
+  "result": "completed",
+  "duration_s": 690.7
+}

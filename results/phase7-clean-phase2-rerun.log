@@ -1,0 +1,11 @@
+tests/integration/test_phase2.py::test_stream_keeps_up_with_simulator PASSED [ 10%]
+tests/integration/test_phase2.py::test_parquet_landing PASSED            [ 20%]
+tests/integration/test_phase2.py::test_malformed_goes_to_dlq PASSED      [ 30%]
+tests/integration/test_phase2.py::test_chargeback_feeds_bloom PASSED     [ 40%]
+tests/integration/test_phase2.py::test_card_testing_raises_velocity_and_merchant_spread PASSED [ 50%]
+tests/integration/test_phase2.py::test_mule_ring_raises_cards_per_device PASSED [ 60%]
+tests/integration/test_phase2.py::test_account_takeover_flags_new_device_and_amount PASSED [ 70%]
+tests/integration/test_phase2.py::test_attack_launch_annotated PASSED    [ 80%]
+tests/integration/test_phase2.py::test_backfill_point_in_time PASSED     [ 90%]
+tests/integration/test_phase2.py::test_stall_alert_fires_and_clears PASSED [100%]
+======================== 10 passed in 152.75s (0:02:32) ========================

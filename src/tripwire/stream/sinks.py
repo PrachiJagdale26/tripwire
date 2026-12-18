@@ -106,7 +106,9 @@ class ParquetSink:
             out = self.root / dataset
             out.mkdir(parents=True, exist_ok=True)
             name = f"live-{int(time.time())}-{uuid.uuid4().hex[:6]}.parquet"
-            to_frame(rows).to_parquet(out / name, index=False)
+            tmp = out / f".{name}.tmp"  # atomic, as in compaction: no half-written reads
+            to_frame(rows).to_parquet(tmp, index=False)
+            os.replace(tmp, out / name)
             written += len(rows)
         self.rows.clear()
         return written

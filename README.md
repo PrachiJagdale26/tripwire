@@ -30,11 +30,11 @@ README: `phase1.md` … `phase7.md`, plus the raw JSON and logs they cite.
 ## The storyline: `make demo`
 
 ```bash
-make up      # first run: build, 30-day backfill (~6 min), every service healthy
+make up      # first run: build, 30-day backfill, every service healthy (9 min 3 s from wiped volumes)
 ```
 
 ```bash
-make demo    # ~10 minutes; prints a narrated timeline, annotates all three dashboards
+make demo    # ~10-12 minutes; prints a narrated timeline, annotates all three dashboards
 ```
 
 Open Grafana (http://localhost:3000) on the ML dashboard while it runs. Nothing in the demo
@@ -55,7 +55,12 @@ is saved to `results/demo-<time>.json`.
 | | **total** | **9 min 58 s** | **10 min 28 s** |
 
 All four recorded runs completed every act; [results/phase7.md](results/phase7.md) has all
-four. Run 2 recovered to only 79.6 %: drift fired 9 s after the evasion began, and a 30 s label
+four. **A fifth run started from wiped volumes** (`make clean && make up && make demo`, no
+model on disk, `phase7-clean-run.log`). `make clean` took 14 s, `make up` 9 m 3 s, and
+`make demo` 12 m 4 s: 60 s to train its own starting champion, then an 11 m 31 s storyline.
+That is **21 m 21 s from wipe to recovery**. On that run, card testing was 71.1 % caught,
+the challenger caught 609 of 610 labelled frauds vs 0, and adaptive went 0.0 % → **100 %**
+caught with 0.025 % normal blocked (`demo-2026-12-18T173338Z.json`). Run 2 recovered to only 79.6 %: drift fired 9 s after the evasion began, and a 30 s label
 wait left the challenger 40 s of labelled level-2 traffic. The demo label wait is now 90 s.
 Act 1's blocked rate includes the minute the restarted scorer works through its backlog. In
 run 4, 35 legitimate new-device txns scored 31–82 s late were blocked in that minute (0.19 %),
@@ -479,6 +484,11 @@ The ones that changed the design or the numbers. Each phase's file lists all of 
     scorer, its first minute ran at p99 48.7–49.8 ms while it worked through the restart
     backlog (`phase7-demo-run1.log`). The chaos script waits out this catch-up before measuring
     (`phase5.md`); the demo does not.
+13. **The stream processor landed half-written parquet files (Phase 7, found on the clean run).**
+    - *Bug:* each 30 s flush wrote `live-*.parquet` in place, so a reader that listed the
+      folder mid-write (training, replay, a test) could open a file with no footer. The
+      integration suite hit one: `Parquet magic bytes not found in footer`.
+    - *Fix:* write to a dot-file and `os.replace` it, as compaction already did.
 
 ## Driving it by hand
 
@@ -531,11 +541,6 @@ uv sync --group notebook && uv run --env-file .env jupyter lab notebooks/   # th
 - **One host, simulated world.** Everything ran on a 4-vCPU container with simulated fraud
   built to be separable. The latency numbers are this container's; the detection numbers
   describe the simulator.
-- **The demo was not run from a wiped volume.** All four recorded runs started from a stack
-  brought up by `make up` and needed nothing else. The fallback that trains the backfill-only
-  starting champion was run as a manual step first (`phase7-demo-seed-train.log`). A
-  `make clean && make up && make demo` run adds about 6 minutes of backfill and 80 s of
-  training. It was not timed; Phase 2 measured `make up` from clean at 5 m 48.7 s.
 - **Round two of the arms race (level 3 after a promotion) was not re-run end to end** at
   normal timings. It was detected in Phase 5, and the retrain was OOM-killed before the D12 fix.
   The Phase 6 retrain covered level 3 (84.3 % caught) but was forced, not drift-triggered.

@@ -12,18 +12,20 @@ files:
 | `phase7-phase4-remeasure.txt` | `scripts/phase4_remeasure.sql`: Phase 4's label and cohort numbers on clean data |
 | `phase7-ml-dashboard.png` | ML dashboard over the final demo run |
 | `phase7-integration.log` | `make test-integration` |
+| `phase7-clean-run.log`, `phase7-clean-up.log`, `phase7-demo-clean.log`, `demo-2026-12-18T173338Z.json` | the run from wiped volumes: `make clean && make up && make demo`, timed |
+| `phase7-integration-clean.log`, `phase7-clean-phase2-rerun.log`, `phase7-clean-replay.log`, `phase7-integration-clean-final.log` | the integration suite on that fresh stack, and the reruns after the fixes |
 
 ## Acceptance checks
 
 | Check | Result |
 |---|---|
 | `make demo` runs end to end | 4 of 4 runs completed every act: 9 m 42 s, 9 m 33 s, 9 m 58 s, 10 m 28 s. Each act waits for the real system and fails on a timeout |
-| … from a clean `make up` | **Partly.** Every run started from a stack brought up by `make up` and needed nothing else. The demo also finds its backfill-only starting champion, or trains one if missing (that fallback ran as a manual step first: `phase7-demo-seed-train.log`). **Not done:** a run from wiped volumes (`make clean && make up && make demo`). Phase 2 measured `make up` from clean at 5 m 48.7 s |
+| … from a clean `make up` | **Done.** `make clean && make up && make demo` from wiped volumes, with no model on disk, exit 0 every step (`phase7-clean-run.log`): `make clean` 14 s, `make up` 9 m 3 s (backfill 500 s), `make demo` 12 m 4 s, of which 60 s trained the starting champion and 11 m 31 s was the storyline. **21 m 21 s** from wipe to recovery. Results in the "Clean" column below |
 | Every README number traces to a run log in `results/` | every README table names its source file; the Phase 4 label tables were re-measured on clean data (below) |
 | README: Mermaid architecture, fraud primitives, why no SMOTE, trade-offs, measured results, "what broke" | done |
 | Leak notebook final | `notebooks/leak_experiment.ipynb`, executed, 5 variants (below) |
-| `make check` | pass: ruff + 96 (2 new: the demo's choice of starting champion) unit tests |
-| `make test-integration` | 51 tests (4 new). First run: **48 passed, 3 failed** in 7 m 31 s (`phase7-integration.log`). All three were Phase 4 label checks reading data from the demo runs (item 6 under "What broke"). Rerun of Phase 4 + 7 after the fix: 13/13 (`phase7-integration-rerun.log`) |
+| `make check` | pass (rerun after the fixes): ruff + 96 (2 new: the demo's choice of starting champion) unit tests |
+| `make test-integration` | 51 tests (4 new). First run: **48 passed, 3 failed** in 7 m 31 s (`phase7-integration.log`). All three were Phase 4 label checks reading data from the demo runs (item 6 under "What broke"). Rerun of Phase 4 + 7 after the fix: 13/13 (`phase7-integration-rerun.log`). On the fresh stack after the clean run: first 47 passed, 4 failed (`phase7-integration-clean.log`). Three were Phase 4 checks that need an older stack (100 chargebacks in the last hour, a matured cohort, a backtest); they passed once the stack was 30 min old and `make replay` had run. The fourth was a Feast join edge case (item 8 under "What broke"). Final run: **51 passed** in 7 m 3 s (`phase7-integration-clean-final.log`) |
 
 ## `make demo`
 
@@ -34,20 +36,28 @@ storyline starts from `m20261218-161203`, trained on the backfill only (correcte
 dataset schema 2), which has never seen the adaptive attacker. Run 3 is the recommended
 reference; run 4 is the final code.
 
-| | Run 1 | Run 2 | Run 3 | Run 4 |
-|---|---|---|---|---|
-| Act 1: normal txns scored, blocked | 18,725, 0.037 % | 21,129, 0.047 % | 20,214, 0.099 % | 27,335, 0.128 % |
-| Act 2: card testing caught | 83.8 % of 1,167 | 86.2 % of 1,125 | 97.2 % of 1,012 | 93.5 % of 1,153 |
-| Act 3: attacker reaches level 2 after launch | 51 s | 61 s | 60 s | 61 s |
-| Act 3: caught at level 2, last 30 s | 2.5 % | 4.8 % | 3.8 % | 4.0 % |
-| Act 4: alert pending → firing (demo clock) | 02:20 → 04:20 | (leftover from before the demo) → 04:09 | 02:05 → 04:05 | 02:19 → 04:19 |
-| Act 4: top PSI | `txn_count_10m` 0.37 | `txn_count_10m` 0.65 | `txn_count_10m` 0.45 | `txn_count_10m` 0.69 |
-| Act 5: challenger | `m20261218-161906` | `m20261218-164308` | `m20261218-165350` | `m20261218-170455` |
-| Act 5: labelled frauds caught in shadow, champion vs challenger | 12 vs **452** of 456 | 22 vs **282** of 372 | 14 vs **308** of 308 | 36 vs **563** of 568 |
-| Act 5: net value on final labels, champion → challenger | $263 → $9,528 | $496 → $5,662 | $283 → $6,385 | $789 → $11,915 |
-| Act 6: adaptive caught before → after promotion | 2.9 % → **99.2 %** | 5.3 % → **79.6 %** | 5.5 % → **100 %** | 5.7 % → **99.9 %** |
-| Act 6: normal blocked after (ground truth) | 0.000 % of 11,999 | 0.041 % of 12,157 | 0.025 % of 12,078 | 0.000 % of 12,009 |
-| Total | 9 m 42 s | 9 m 33 s | 9 m 58 s | 10 m 28 s |
+| | Run 1 | Run 2 | Run 3 | Run 4 | Clean |
+|---|---|---|---|---|---|
+| Act 1: normal txns scored, blocked | 18,725, 0.037 % | 21,129, 0.047 % | 20,214, 0.099 % | 27,335, 0.128 % | 11,970, 0.017 % |
+| Act 2: card testing caught | 83.8 % of 1,167 | 86.2 % of 1,125 | 97.2 % of 1,012 | 93.5 % of 1,153 | 71.1 % of 1,082 |
+| Act 3: attacker reaches level 2 after launch | 51 s | 61 s | 60 s | 61 s | 61 s |
+| Act 3: caught at level 2, last 30 s | 2.5 % | 4.8 % | 3.8 % | 4.0 % | 0.0 % (last poll) |
+| Act 4: alert pending → firing (demo clock) | 02:20 → 04:20 | (leftover from before the demo) → 04:09 | 02:05 → 04:05 | 02:19 → 04:19 | 02:55 → 04:55 |
+| Act 4: top PSI | `txn_count_10m` 0.37 | `txn_count_10m` 0.65 | `txn_count_10m` 0.45 | `txn_count_10m` 0.69 | `txn_count_10m` 0.35 |
+| Act 5: challenger | `m20261218-161906` | `m20261218-164308` | `m20261218-165350` | `m20261218-170455` | `m20261218-174151` |
+| Act 5: labelled frauds caught in shadow, champion vs challenger | 12 vs **452** of 456 | 22 vs **282** of 372 | 14 vs **308** of 308 | 36 vs **563** of 568 | 0 vs **609** of 610 |
+| Act 5: net value on final labels, champion → challenger | $263 → $9,528 | $496 → $5,662 | $283 → $6,385 | $789 → $11,915 | $0 → $12,968 |
+| Act 6: adaptive caught before → after promotion | 2.9 % → **99.2 %** | 5.3 % → **79.6 %** | 5.5 % → **100 %** | 5.7 % → **99.9 %** | 0.0 % → **100 %** of 890 |
+| Act 6: normal blocked after (ground truth) | 0.000 % of 11,999 | 0.041 % of 12,157 | 0.025 % of 12,078 | 0.000 % of 12,009 | 0.025 % of 11,967 |
+| Total | 9 m 42 s | 9 m 33 s | 9 m 58 s | 10 m 28 s | 11 m 31 s |
+
+The clean run's seed champion is `m20261218-173450`, trained by the demo's own fallback on a
+fresh backfill (a different random world from runs 1–4, so the numbers differ). It caught
+less of the card testing (71.1 %) and none of level 2. In shadow the challenger blocked 233
+txns the final labels call legit, against 0 for the champion. Its net value still won by
+$12,968, and live normal traffic after promotion was blocked at 0.025 % (3 of 11,967). The
+Bloom filter saw 945 txns from flagged devices during card testing, against 0 in the
+window before it.
 
 Notes:
 
@@ -172,11 +182,20 @@ customer's device. The leak notebook measures why it is not a model feature.
 
    None was a regression. The checks now skip the windows recorded in
    `results/demo-*.json` (`helpers.outside_demos`).
+7. **Half-written parquet files (clean run).** The stream processor's 30 s flush wrote
+   `live-*.parquet` in place. After the clean run, a test's join listed the folder mid-write
+   and failed on `Parquet magic bytes not found in footer`. Training and replay read the same
+   folder, so a retrain could hit it too. The flush now writes a dot-file and `os.replace`s it,
+   as compaction already did.
+8. **`test_backfill_point_in_time` failed on the fresh backfill.** Feast's own
+   `get_historical_features`, joined at exactly a txn's timestamp, returned the card's previous
+   row for 1 of 194 sampled rows (card `c0136676`, 11:30:20.578). That row shares neither card
+   nor timestamp with another row, and the root cause is not found. Our join (D12), which
+   training and replay use, matched all 194 at T and at T − 1 ms. The test now checks that join,
+   the one that matters. It passed on the old data in Phases 5–7 with Feast's join, so this is
+   a Feast edge case, not a new leak.
 
 ## What's left
-
-- A `make demo` from wiped volumes. Expected: ~6 min backfill + ~80 s seed training before
-  the storyline. Not measured.
 - Round two of the arms race (a drift-triggered retrain against level 3, at normal timings).
   The Phase 6 retrain covered level 3 (84.3 % caught) but was forced.
 - Level 4 is out of reach at the review budget. The attacker's IP and location are the

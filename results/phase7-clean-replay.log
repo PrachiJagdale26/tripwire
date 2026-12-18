@@ -1,0 +1,58 @@
+docker compose run --rm --no-deps -v ./models:/app/models init \
+  python -m tripwire.replay.replay --from 2026-12-18T17:35:00Z --minutes 10 \
+  
+ Container tripwire-init-run-12808c1ee1c4 Creating 
+ Container tripwire-init-run-12808c1ee1c4 Created 
+2026-12-18 18:05:24,601 INFO tripwire.replay replay-m20261218-174151-1797617122: 127581 txns read from Kafka in 2.0s
+2026-12-18 18:05:29,345 INFO tripwire.stream.sinks compacted before reading: {'card_device': 12, 'card_embedding': 15, 'card_velocity': 12, 'chargebacks': 12, 'device_graph': 12, 'transactions': 12}
+2026-12-18 18:05:30,083 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:30,084 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:30,085 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:30,085 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:30,105 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:30,306 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:33,537 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:40,108 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:41,157 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 18:05:44,613 INFO tripwire.features.offline_join joined 127581 rows in 14.5s (merge_asof)
+{
+  "run_id": "replay-m20261218-174151-1797617122",
+  "model_version": "m20261218-174151",
+  "window": [
+    "2026-12-18T17:35:00+00:00",
+    "2026-12-18T17:45:00+00:00"
+  ],
+  "txns_read": 127581,
+  "rows_dropped_same_ms_collision": 0,
+  "rows": 127581,
+  "flagged": 7928,
+  "blocked": 7928,
+  "decided_live": 126321,
+  "agreement_with_live": 0.9553,
+  "live_degraded": 103,
+  "labelled_fraud": 5654,
+  "labelled_fraud_caught": {
+    "backtest": 5520,
+    "live": 1566
+  },
+  "per_attack_ground_truth": {
+    "adaptive": {
+      "txns": 6993,
+      "backtest_caught": 6885,
+      "live_caught": 1547
+    },
+    "card_testing": {
+      "txns": 1087,
+      "backtest_caught": 1031,
+      "live_caught": 769
+    }
+  },
+  "seconds": {
+    "kafka_read": 2.0,
+    "features_and_score": 20.6
+  }
+}
+
+real	0m38.124s
+user	0m0.185s
+sys	0m0.053s

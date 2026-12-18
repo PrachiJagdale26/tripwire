@@ -1,0 +1,303 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env python scripts/demo.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+[00:00] no backfill-only model yet: training one (make train), ~3 minutes
+ Container tripwire-init-run-9906f6814487 Creating 
+ Container tripwire-init-run-9906f6814487 Created 
+2026-12-18 17:33:48,601 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:48,601 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:48,601 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:48,601 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:48,611 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:48,744 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:49,436 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:49,958 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:50,329 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:51,887 INFO tripwire.features.offline_join joined 80879 rows in 3.3s (merge_asof)
+2026-12-18 17:33:51,925 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:51,925 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:51,925 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:51,925 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:51,928 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:51,947 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:53,133 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:54,165 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:54,572 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:56,120 INFO tripwire.features.offline_join joined 82822 rows in 4.2s (merge_asof)
+2026-12-18 17:33:56,157 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:56,158 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:56,158 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:56,158 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:56,162 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:56,297 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:58,094 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:33:59,727 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:00,162 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:02,035 INFO tripwire.features.offline_join joined 80500 rows in 5.9s (merge_asof)
+2026-12-18 17:34:02,078 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:02,079 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:02,079 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:02,079 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:02,082 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:02,101 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:04,143 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:06,323 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:06,766 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:08,557 INFO tripwire.features.offline_join joined 82643 rows in 6.5s (merge_asof)
+2026-12-18 17:34:08,586 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:08,586 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:08,586 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:08,586 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:08,589 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:08,736 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:10,715 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:13,393 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:13,780 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:15,462 INFO tripwire.features.offline_join joined 80941 rows in 6.9s (merge_asof)
+2026-12-18 17:34:15,495 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:15,496 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:15,496 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:15,496 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:15,500 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:15,519 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:17,258 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:21,173 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:21,530 INFO feast.infra.registry.registry Registry cache expired, so refreshing
+2026-12-18 17:34:23,592 INFO tripwire.features.offline_join joined 81133 rows in 8.1s (merge_asof)
+2026-12-18 17:34:24,251 INFO tripwire.training.dataset dataset: {'txns_in_window': 4396119, 'positives_in_window': 55105, 'labels_pending_at_cutoff': 2073, 'unlabelled_too_young_dropped': 0, 'rows': 488918, 'rows_dropped_same_ms_collision': 0, 'positives': 55105, 'negative_sample_rate': 0.1, 'join_s': 35.9, 'build_s': 38.3}
+2026-12-18 17:34:50,379 INFO tripwire.train registered m20261218-173450: {"rows": 81133, "hours": 1.0, "ap_vs_chargebacks": 0.6353, "ap_vs_ground_truth": 0.9977, "net_value_usd_per_hour": 982393.73, "reviews_per_hour": 0.0, "blocks_per_hour": 14360.0, "normal_blocked_rate": 0.000111, "normal_reviewed_rate": 0.0, "per_attack": {"account_takeover": {"txns": 368, "blocked": 0.9864, "blocked_or_reviewed": 0.9864, "labelled_by_chargeback": 0.9728}, "adaptive": {"txns": 8951, "blocked": 0.9971, "blocked_or_reviewed": 0.9971, "labelled_by_chargeback": 0.4995}, "card_testing": {"txns": 2833, "blocked": 0.9795, "blocked_or_reviewed": 0.9795, "labelled_by_chargeback": 0.6435}, "mule_ring": {"txns": 2218, "blocked": 0.9995, "blocked_or_reviewed": 0.9995, "labelled_by_chargeback": 0.7701}}}
+{
+  "version": "m20261218-173450",
+  "thresholds": {
+    "review": 0.950749537002934,
+    "block": 0.950749537002934,
+    "chosen_on": "val",
+    "review_capacity_per_hour": 300.0,
+    "val_net_value_usd": 810470.11,
+    "val_reviews_per_hour": 0.0
+  },
+  "test": {
+    "rows": 81133,
+    "hours": 1.0,
+    "ap_vs_chargebacks": 0.6353,
+    "ap_vs_ground_truth": 0.9977,
+    "net_value_usd_per_hour": 982393.73,
+    "reviews_per_hour": 0.0,
+    "blocks_per_hour": 14360.0,
+    "normal_blocked_rate": 0.000111,
+    "normal_reviewed_rate": 0.0,
+    "per_attack": {
+      "account_takeover": {
+        "txns": 368,
+        "blocked": 0.9864,
+        "blocked_or_reviewed": 0.9864,
+        "labelled_by_chargeback": 0.9728
+      },
+      "adaptive": {
+        "txns": 8951,
+        "blocked": 0.9971,
+        "blocked_or_reviewed": 0.9971,
+        "labelled_by_chargeback": 0.4995
+      },
+      "card_testing": {
+        "txns": 2833,
+        "blocked": 0.9795,
+        "blocked_or_reviewed": 0.9795,
+        "labelled_by_chargeback": 0.6435
+      },
+      "mule_ring": {
+        "txns": 2218,
+        "blocked": 0.9995,
+        "blocked_or_reviewed": 0.9995,
+        "labelled_by_chargeback": 0.7701
+      }
+    }
+  },
+  "data": {
+    "dataset_schema": 2,
+    "window_start_ms": 1797593085958,
+    "window_end_ms": 1797614685958,
+    "label_cutoff_ms": 1797615225941,
+    "label_source": "chargebacks arrived by label_cutoff (attack + dispute)",
+    "point_in_time": "features joined at event_ts - 1 ms",
+    "splits_ms": {
+      "train": [
+        1797593085982,
+        1797607485946
+      ],
+      "val": [
+        1797607486073,
+        1797611085861
+      ],
+      "test": [
+        1797611085983,
+        1797614685933
+      ]
+    },
+    "split_rows": {
+      "train": 326844,
+      "val": 80941,
+      "test": 81133
+    },
+    "split_positives": {
+      "train": 37972,
+      "val": 8580,
+      "test": 8553
+    },
+    "txns_in_window": 4396119,
+    "positives_in_window": 55105,
+    "labels_pending_at_cutoff": 2073,
+    "unlabelled_too_young_dropped": 0,
+    "rows": 488918,
+    "rows_dropped_same_ms_collision": 0,
+    "positives": 55105,
+    "negative_sample_rate": 0.1,
+    "join_s": 35.9,
+    "build_s": 38.3
+  }
+}
+[01:12] champion -> m20261218-173450 (backfill only, has never seen the adaptive attacker)
+[01:12] switching to demo timings (docker-compose.demo.yml) ...
+ Container tripwire-label-joiner-1 Recreate 
+ Container tripwire-retrainer-1 Recreate 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-shadow-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreate 
+ Container tripwire-simulator-1 Recreated 
+ Container tripwire-retrainer-1 Recreated 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-label-joiner-1 Recreated 
+ Container tripwire-shadow-scorer-1 Recreated 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-retrainer-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-scorer-1 Healthy 
+
+=== Act 1: normal traffic ===
+[01:34] simulator at 200.0 TPS; the scorer collects its drift baseline (60 s)
+[01:35] scoring 0 txns/s, p99 19.6 ms
+[01:45] scoring 98 txns/s, p99 28.9 ms
+[01:55] scoring 167 txns/s, p99 40.8 ms
+[02:05] scoring 198 txns/s, p99 35.2 ms
+[02:15] scoring 199 txns/s, p99 34.8 ms
+[02:25] scoring 195 txns/s, p99 32.4 ms
+[02:36] scoring 197 txns/s, p99 30.4 ms
+[02:36] normal traffic: 11,970 txns, 0.017 % blocked, 0.000 % sent to review
+
+=== Act 2: card testing attack -> detection ===
+[02:36] card testing: 40 stolen cards, 25 tiny charges/s for 45 s (card_testing-0001)
+[02:46] card testing so far: 242 txns, 53.7 % blocked or sent to review
+[02:56] card testing so far: 475 txns, 61.7 % blocked or sent to review
+[03:06] card testing so far: 705 txns, 67.0 % blocked or sent to review
+[03:16] card testing so far: 930 txns, 69.0 % blocked or sent to review
+[03:26] card testing so far: 1,082 txns, 71.1 % blocked or sent to review
+[03:36] card testing so far: 1,082 txns, 71.1 % blocked or sent to review
+[03:36] RedisBloom: 945 txns came from devices already tied to confirmed fraud, against 0 in the 60 s of normal traffic before the attack
+
+=== Act 3: adaptive attacker evades ===
+[03:36] adaptive attacker launched (adaptive-0002); it removes a signal each time 30 % is caught
+[03:37] attacker level 0, caught in the last 30 s: 0.0 % of 0
+[03:47] attacker level 1, caught in the last 30 s: 43.3 % of 141
+[03:57] attacker level 1, caught in the last 30 s: 57.1 % of 296
+[04:07] attacker level 1, caught in the last 30 s: 68.5 % of 448
+[04:17] attacker level 1, caught in the last 30 s: 86.4 % of 470
+[04:27] attacker level 1, caught in the last 30 s: 86.6 % of 462
+[04:37] attacker level 2, caught in the last 30 s: 58.6 % of 452
+[04:47] attacker level 2, caught in the last 30 s: 23.8 % of 428
+[04:57] attacker level 2, caught in the last 30 s: 0.0 % of 453
+
+=== Act 4: drift alert ===
+[04:57] waiting for the FeatureDrift alert (max PSI > 0.2 for 2 minutes)
+[04:57] PSI txn_count_10m 0.35, cards_per_device_24h 0.25, is_new_device 0.06 | alert firing | attacker caught 0.0 %
+[04:58] alert firing since 04:55, alert pending since 02:55
+
+=== Act 5: retrain -> shadow -> promotion ===
+[04:58] retrainer: waiting_for_labels for 1 s
+[05:08] retrainer: waiting_for_labels for 11 s
+[05:18] retrainer: waiting_for_labels for 21 s
+[05:28] retrainer: waiting_for_labels for 31 s
+[05:38] retrainer: waiting_for_labels for 41 s
+[05:48] retrainer: waiting_for_labels for 51 s
+[05:58] retrainer: waiting_for_labels for 61 s
+[06:08] retrainer: waiting_for_labels for 71 s
+[06:18] retrainer: waiting_for_labels for 81 s
+[06:28] retrainer: training for 1 s
+[06:38] retrainer: training for 11 s
+[06:48] retrainer: training for 21 s
+[06:58] retrainer: training for 31 s
+[07:09] retrainer: training for 42 s
+[07:19] retrainer: training for 52 s
+[07:29] retrainer: training for 62 s
+[07:39] retrainer: training for 72 s
+[07:49] retrainer: training for 82 s
+[07:59] retrainer: training for 92 s
+[08:09] retrainer: training for 102 s
+[08:19] retrainer: shadow for 7 s, challenger m20261218-174151
+[08:29] retrainer: shadow for 17 s, challenger m20261218-174151
+[08:39] retrainer: shadow for 27 s, challenger m20261218-174151
+[08:49] retrainer: shadow for 37 s, challenger m20261218-174151
+[08:59] retrainer: shadow for 47 s, challenger m20261218-174151
+[09:09] retrainer: shadow for 57 s, challenger m20261218-174151
+[09:20] retrainer: shadow for 67 s, challenger m20261218-174151
+[09:30] retrainer: shadow for 77 s, challenger m20261218-174151
+[09:40] retrainer: shadow for 87 s, challenger m20261218-174151
+[09:50] retrainer: shadow for 97 s, challenger m20261218-174151
+[10:00] retrainer: shadow for 107 s, challenger m20261218-174151
+[10:10] retrainer: shadow for 117 s, challenger m20261218-174151
+[10:20] retrainer: cooldown for 7 s
+[10:20] challenger m20261218-174151 promoted: net value +12,968 USD vs champion on 11369 txns
+[10:20] on final labels: champion caught 0 of 610 frauds, challenger 609
+
+=== Act 6: recovery ===
+[11:30] adaptive attacker (level 2) caught: 0.0 % before promotion -> 100.0 % after (890 txns)
+[11:30] normal txns blocked: 0.005 % before -> 0.025 % after
+
+storyline completed in 11 min 30 s -> results/demo-2026-12-18T173338Z.json
+[11:30] restoring normal timings ...
+ Container tripwire-label-joiner-1 Recreate 
+ Container tripwire-retrainer-1 Recreate 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreate 
+ Container tripwire-shadow-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreated 
+ Container tripwire-retrainer-1 Recreated 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-label-joiner-1 Recreated 
+ Container tripwire-shadow-scorer-1 Recreated 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-retrainer-1 Healthy 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-scorer-1 Healthy 

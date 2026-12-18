@@ -1,0 +1,322 @@
+docker compose build
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+ Image tripwire-app:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 5.92kB done
+#1 DONE 0.0s
+
+#2 [init internal] load build definition from app.Dockerfile
+#2 transferring dockerfile: 1.55kB done
+#2 DONE 0.0s
+
+#3 [probe internal] load metadata for docker.io/library/python:3.11-slim-bookworm
+#3 DONE 0.0s
+
+#4 [probe internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [analyst-sim internal] load build context
+#5 transferring context: 192.94kB 0.0s done
+#5 DONE 0.0s
+
+#6 [retrainer  1/12] FROM docker.io/library/python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1
+#6 resolve docker.io/library/python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 0.0s done
+#6 resolve docker.io/library/python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 0.0s done
+#6 DONE 0.0s
+
+#7 [embedding-pusher 11/12] COPY config.yaml ./
+#7 CACHED
+
+#8 [embedding-pusher  2/12] COPY docker/certs/ /tmp/certs/
+#8 CACHED
+
+#9 [embedding-pusher  4/12] RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources     && if [ -n "http://127.0.0.1:43739" ]; then          echo "Acquire::https::Proxy \"http://127.0.0.1:43739\";" > /etc/apt/apt.conf.d/99proxy; fi     && apt-get update && apt-get install -y --no-install-recommends libgomp1     && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99proxy
+#9 CACHED
+
+#10 [embedding-pusher  3/12] RUN if [ -f /tmp/certs/extra-ca.crt ]; then       cp /tmp/certs/extra-ca.crt /usr/local/share/ca-certificates/extra-ca.crt       && update-ca-certificates;     fi && rm -rf /tmp/certs
+#10 CACHED
+
+#11 [embedding-pusher  9/12] COPY src ./src
+#11 CACHED
+
+#12 [embedding-pusher  8/12] RUN uv sync --frozen --no-dev --no-install-project
+#12 CACHED
+
+#13 [embedding-pusher  6/12] WORKDIR /app
+#13 CACHED
+
+#14 [embedding-pusher  7/12] COPY pyproject.toml uv.lock ./
+#14 CACHED
+
+#15 [embedding-pusher 10/12] RUN uv sync --frozen --no-dev
+#15 CACHED
+
+#16 [embedding-pusher  5/12] RUN pip install --no-cache-dir uv==0.11.32
+#16 CACHED
+
+#17 [embedding-pusher 12/12] COPY sql ./sql
+#17 CACHED
+
+#18 [simulator] exporting to image
+#18 exporting layers 0.0s done
+#18 exporting manifest sha256:9d4fdabef9a9daa99790bcbc765122e39b0a68c0ad1e0dbd61fc043666a6dc84 done
+#18 exporting config sha256:5341c0c27800d535b856f16019dfc1b96f191195b46d1f94e6106dc2a6063b37 done
+#18 exporting attestation manifest sha256:891893a517ee4f2df397083468edbba64960870b5774ada652028fbbd507d285 0.0s done
+#18 exporting manifest list sha256:16fb9d3e6e7b188fc818816aa873786887c0278fe2f4ee8e2af1fb330f6fd786
+#18 exporting manifest list sha256:16fb9d3e6e7b188fc818816aa873786887c0278fe2f4ee8e2af1fb330f6fd786 0.0s done
+#18 naming to docker.io/library/tripwire-app:dev done
+#18 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#18 DONE 0.2s
+
+#19 [init] exporting to image
+#19 exporting layers 0.0s done
+#19 exporting manifest sha256:9dd9cdc0f3a7386bcd40bb6946d51c3a46927ff475fa869f5b2aa2011f3e2a19 done
+#19 exporting config sha256:db4a76620e77f944cc8be2f0c6f7c96910cb177fa3411e77d6e0038b14bd6aa1 0.0s done
+#19 exporting attestation manifest sha256:947e9f05637fe73aacb729b1eecff1c8a3054ab83cc2f8f9f25e3ada1d61bc86 0.0s done
+#19 exporting manifest list sha256:b9140f70983a9f78464957a2aa597b3e4b77ccf6bd12dbe9e566ac639ca0f108 0.0s done
+#19 naming to docker.io/library/tripwire-app:dev 0.0s done
+#19 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#19 DONE 0.2s
+
+#20 [shadow-scorer] exporting to image
+#20 exporting layers 0.0s done
+#20 exporting manifest sha256:f8859d5634a1470ccbf7671609c4da92d35c1439ce98918b63b40243278f9e25 done
+#20 exporting config sha256:fdc5e32f8fe70dc4a730f5318a45230c37f156ccb9dac6006550a88c6c81ae0e 0.0s done
+#20 exporting attestation manifest sha256:18e15b07cf095468aaf5ef6cc3bfe4e8753e65390cfc70c6a2a554fb27b07ac0 0.0s done
+#20 exporting manifest list sha256:d6a0a4c8a1f06de90e9065802e8ee3d03bf0631c1b1b30a4fd385b2461628859 0.0s done
+#20 naming to docker.io/library/tripwire-app:dev 0.0s done
+#20 unpacking to docker.io/library/tripwire-app:dev done
+#20 DONE 0.2s
+
+#21 [stream-processor] exporting to image
+#21 exporting layers 0.0s done
+#21 exporting manifest sha256:d0405cf74aee32ff0659c1f0ec516bd4089585c01d50b32fe15240c7c03cced5 done
+#21 exporting config sha256:ed2c9595466f51f6a25c4a238cb8fb1593f9a6b13e6cc9d88055dbe3754724fe 0.0s done
+#21 exporting attestation manifest sha256:7928186347fc027e578cf262d730f6823bf38d118f36c2ea012962e52758460c 0.0s done
+#21 exporting manifest list sha256:a61ac4d7e4e3dc006c0cf570373959b143dc9c066ab6f07a26b6f5a9d9700aef 0.0s done
+#21 naming to docker.io/library/tripwire-app:dev 0.0s done
+#21 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#21 DONE 0.2s
+
+#22 [analyst-sim] exporting to image
+#22 exporting layers 0.0s done
+#22 exporting manifest sha256:3546037013b97543b3db269d178474d3bb94362f2f7a76c75313e19dc8619cf3 0.0s done
+#22 exporting config sha256:b6a9b1e367ffe5bd0fb8a65879e8efb9b02a882cf25cee016839940122def8c0 0.0s done
+#22 exporting attestation manifest sha256:d7fbb965d6a0129a95671e1cf71e228959b4c453f8ab66d7ae0546b20dd4232e 0.0s done
+#22 exporting manifest list sha256:986f49de0f8e3304051568fb651effff2f8a8e11ac0662a12093c9837aef66b6 0.0s done
+#22 naming to docker.io/library/tripwire-app:dev done
+#22 unpacking to docker.io/library/tripwire-app:dev done
+#22 DONE 0.2s
+
+#23 [embedding-pusher] exporting to image
+#23 exporting layers 0.0s done
+#23 exporting manifest sha256:bfe814a6c2292f2c0fde2f0b7ae2915665bbdafa003f79024f2f5f50f837a745 done
+#23 exporting config sha256:9b6d9af1493b0da86568a83b4fb368100744ad55dec6f97c88fbf05688defc0f 0.0s done
+#23 exporting attestation manifest sha256:510e8d377d2f535a2fb96d58aaa25c5b3eb6dc0a1ab683f435d274d6dae3c445 0.0s done
+#23 exporting manifest list sha256:2c0fb4d4b4617afa4c4b058e399eacbf0bfeef3fc39f259ad6b6c416f9bb88b8 0.0s done
+#23 naming to docker.io/library/tripwire-app:dev 0.0s done
+#23 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#23 DONE 0.2s
+
+#24 [label-joiner] exporting to image
+#24 exporting layers 0.0s done
+#24 exporting manifest sha256:d2678c908094553a894f814ea310b32e56c4428f2f73c8b06fea952e7f661243 done
+#24 exporting config sha256:9a8cbb2ed6365b247fa47e7b215d4efaea05364b7246fdf90c40f3f927e1258a 0.0s done
+#24 exporting attestation manifest sha256:aab942863369e7832c756ca30df17df9395856a20687519f7fe2d946512f74f0 0.0s done
+#24 exporting manifest list sha256:e4af5b31fc76fced1922da23b0757ccd666543b69ac629add3cab4f1e7ebde74 0.0s done
+#24 naming to docker.io/library/tripwire-app:dev 0.0s done
+#24 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#24 DONE 0.2s
+
+#25 [scorer] exporting to image
+#25 exporting layers 0.0s done
+#25 exporting manifest sha256:c891303ce475f82bb749ee29ad6e61e1953eb29f73529322a87fa0c436a10382 done
+#25 exporting config sha256:0426b801d069b51c93216a5added517e9f2afaa6736fc177cd8d8f5ee9ef4066 0.0s done
+#25 exporting attestation manifest sha256:4655a5181ea8e96a239a807a576e93b203689b3b65d823af081d1192f60325b7 0.0s done
+#25 exporting manifest list sha256:4a3f5a5a393f8459c0c3426c04cbbb3fb61c1492e5fe433cf65cedec1a48241c 0.0s done
+#25 naming to docker.io/library/tripwire-app:dev 0.0s done
+#25 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#25 DONE 0.2s
+
+#26 [probe] exporting to image
+#26 exporting layers 0.0s done
+#26 exporting manifest sha256:1bfebc5a3c767cc9c5b919de0cbe96e4ac71cc6f3477b1b1f6db6af5a7d5c4d1 done
+#26 exporting config sha256:a72177112929f06e1607a847136f6fd36614ca11466d0f9d2ce6a15bc3f87ee7 0.0s done
+#26 exporting attestation manifest sha256:7cad19ea52bf97ae23de967856954b321df5b325d67524b2916f42e690f6c7d7 0.0s done
+#26 exporting manifest list sha256:eea563e38d7623fdfabf0fa5062446f5345f974adfa481ca23870059345cecc1 0.0s done
+#26 naming to docker.io/library/tripwire-app:dev 0.0s done
+#26 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#26 DONE 0.2s
+
+#27 [retrainer] exporting to image
+#27 exporting layers 0.0s done
+#27 exporting manifest sha256:c73e10779eb54a217312da6943f7a5e76850fe111195b1d9eae50ddaf9b8aa08 0.0s done
+#27 exporting config sha256:4a8f09bd0ca6e70c25eb206b62a88a490038e2c31679d633495cdb4fd23a04b0 0.0s done
+#27 exporting attestation manifest sha256:870917bbd7230052b5224e2a10ab94856ebc017e28c68cb05948076baf6fb89f 0.0s done
+#27 exporting manifest list sha256:4befaaf0f977c5b18725c6e91ee2793fb2eeb39778e07bdd45fca44e836406d2 0.0s done
+#27 naming to docker.io/library/tripwire-app:dev done
+#27 unpacking to docker.io/library/tripwire-app:dev 0.0s done
+#27 DONE 0.2s
+
+#28 [simulator] resolving provenance for metadata file
+#28 DONE 0.2s
+
+#29 [probe] resolving provenance for metadata file
+#29 DONE 0.1s
+
+#30 [stream-processor] resolving provenance for metadata file
+#30 DONE 0.2s
+
+#31 [embedding-pusher] resolving provenance for metadata file
+#31 DONE 0.0s
+
+#32 [init] resolving provenance for metadata file
+#32 DONE 0.2s
+
+#33 [scorer] resolving provenance for metadata file
+#33 DONE 0.1s
+
+#34 [shadow-scorer] resolving provenance for metadata file
+#34 DONE 0.1s
+
+#35 [analyst-sim] resolving provenance for metadata file
+#35 DONE 0.0s
+
+#36 [label-joiner] resolving provenance for metadata file
+#36 DONE 0.1s
+
+#37 [retrainer] resolving provenance for metadata file
+#37 DONE 0.1s
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+ Image tripwire-app:dev Built 
+docker compose up -d --wait
+ Network tripwire_default Creating 
+ Volume tripwire_grafana-data Creating 
+ Volume tripwire_redis-data Creating 
+ Volume tripwire_prom-data Creating 
+ Volume tripwire_kafka-data Creating 
+ Volume tripwire_pg-data Creating 
+ Volume tripwire_grafana-data Created 
+ Volume tripwire_prom-data Created 
+ Volume tripwire_kafka-data Created 
+ Volume tripwire_pg-data Created 
+ Volume tripwire_redis-data Created 
+ Network tripwire_default Created 
+ Container tripwire-prometheus-1 Creating 
+ Container tripwire-kafka-1 Creating 
+ Container tripwire-postgres-1 Creating 
+ Container tripwire-redis-1 Creating 
+ Container tripwire-prometheus-1 Created 
+ Container tripwire-redis-1 Created 
+ Container tripwire-kafka-1 Created 
+ Container tripwire-postgres-1 Created 
+ Container tripwire-grafana-1 Creating 
+ Container tripwire-init-1 Creating 
+ Container tripwire-grafana-1 Created 
+ Container tripwire-init-1 Created 
+ Container tripwire-stream-processor-1 Creating 
+ Container tripwire-probe-1 Creating 
+ Container tripwire-analyst-sim-1 Creating 
+ Container tripwire-label-joiner-1 Creating 
+ Container tripwire-scorer-1 Creating 
+ Container tripwire-simulator-1 Creating 
+ Container tripwire-embedding-pusher-1 Creating 
+ Container tripwire-retrainer-1 Creating 
+ Container tripwire-shadow-scorer-1 Creating 
+ Container tripwire-stream-processor-1 Created 
+ Container tripwire-label-joiner-1 Created 
+ Container tripwire-analyst-sim-1 Created 
+ Container tripwire-probe-1 Created 
+ Container tripwire-scorer-1 Created 
+ Container tripwire-retrainer-1 Created 
+ Container tripwire-embedding-pusher-1 Created 
+ Container tripwire-shadow-scorer-1 Created 
+ Container tripwire-simulator-1 Created 
+ Container tripwire-postgres-1 Starting 
+ Container tripwire-prometheus-1 Starting 
+ Container tripwire-redis-1 Starting 
+ Container tripwire-kafka-1 Starting 
+ Container tripwire-postgres-1 Started 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-prometheus-1 Started 
+ Container tripwire-prometheus-1 Waiting 
+ Container tripwire-redis-1 Started 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-kafka-1 Started 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-prometheus-1 Healthy 
+ Container tripwire-grafana-1 Starting 
+ Container tripwire-grafana-1 Started 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-init-1 Starting 
+ Container tripwire-init-1 Started 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-probe-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-embedding-pusher-1 Starting 
+ Container tripwire-analyst-sim-1 Starting 
+ Container tripwire-stream-processor-1 Starting 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-probe-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-embedding-pusher-1 Started 
+ Container tripwire-analyst-sim-1 Started 
+ Container tripwire-stream-processor-1 Started 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-prometheus-1 Waiting 
+ Container tripwire-stream-processor-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-grafana-1 Waiting 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-probe-1 Waiting 
+ Container tripwire-analyst-sim-1 Waiting 
+ Container tripwire-embedding-pusher-1 Waiting 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-prometheus-1 Healthy 
+ Container tripwire-grafana-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-embedding-pusher-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-analyst-sim-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-probe-1 Healthy 
+ Container tripwire-retrainer-1 Healthy 
+ Container tripwire-scorer-1 Healthy 
+ Container tripwire-stream-processor-1 Healthy 
+Grafana http://localhost:3000  Prometheus http://localhost:9090

@@ -20,6 +20,7 @@ from helpers import drain, prom, prom_value, tail_consumer
 
 from tripwire.common.config import get_config
 from tripwire.common.feast_store import get_store
+from tripwire.features.offline_join import point_in_time_join
 
 pytestmark = pytest.mark.integration
 PROM = "http://localhost:9090"
@@ -248,10 +249,13 @@ def test_backfill_point_in_time(store):
     second, prev = second[keep].reset_index(drop=True), prev[keep].reset_index(drop=True)
     assert len(second) > 50
 
+    # The join training and replay use (D12). Feast's own Dask join broke an exact-time tie
+    # on 1 of 194 rows of a fresh backfill: it returned the previous row (results/phase7.md).
     def join(ts: pd.Series) -> pd.DataFrame:
-        ent = pd.DataFrame({"card_id": second["card_id"], "event_timestamp": ts})
-        out = store.get_historical_features(ent, features=feats).to_df()
-        return ent.merge(out, on=["card_id", "event_timestamp"], how="left")
+        ent = pd.DataFrame(
+            {"row": range(len(ts)), "card_id": second["card_id"], "event_timestamp": ts}
+        )
+        return point_in_time_join(store, ent, feats).sort_values("row").reset_index(drop=True)
 
     at = join(second["event_timestamp"])
     before = join(second["event_timestamp"] - pd.Timedelta(milliseconds=1))

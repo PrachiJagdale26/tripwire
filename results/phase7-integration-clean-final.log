@@ -1,0 +1,66 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env pytest -m integration -v 
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/tripwire/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/user/tripwire
+configfile: pyproject.toml
+testpaths: tests
+plugins: typeguard-4.7.0, platformdirs-4.16.0, anyio-4.16.0
+collecting ... collected 147 items / 96 deselected / 51 selected
+
+tests/integration/test_phase2.py::test_stream_keeps_up_with_simulator PASSED [  1%]
+tests/integration/test_phase2.py::test_parquet_landing PASSED            [  3%]
+tests/integration/test_phase2.py::test_malformed_goes_to_dlq PASSED      [  5%]
+tests/integration/test_phase2.py::test_chargeback_feeds_bloom PASSED     [  7%]
+tests/integration/test_phase2.py::test_card_testing_raises_velocity_and_merchant_spread PASSED [  9%]
+tests/integration/test_phase2.py::test_mule_ring_raises_cards_per_device PASSED [ 11%]
+tests/integration/test_phase2.py::test_account_takeover_flags_new_device_and_amount PASSED [ 13%]
+tests/integration/test_phase2.py::test_attack_launch_annotated PASSED    [ 15%]
+tests/integration/test_phase2.py::test_backfill_point_in_time PASSED     [ 17%]
+tests/integration/test_phase2.py::test_stall_alert_fires_and_clears PASSED [ 19%]
+tests/integration/test_phase3.py::test_registry_folder_complete PASSED   [ 21%]
+tests/integration/test_phase3.py::test_champion_is_monotone_in_activity PASSED [ 23%]
+tests/integration/test_phase3.py::test_scorer_serves_the_champion PASSED [ 25%]
+tests/integration/test_phase3.py::test_score_endpoint_explains PASSED    [ 27%]
+tests/integration/test_phase3.py::test_decisions_carry_version_thresholds_reasons PASSED [ 29%]
+tests/integration/test_phase3.py::test_attacks_are_stopped_normal_traffic_flows PASSED [ 31%]
+tests/integration/test_phase3.py::test_decision_log_rows PASSED          [ 33%]
+tests/integration/test_phase3.py::test_scoring_p99_within_budget PASSED  [ 35%]
+tests/integration/test_phase3.py::test_deploy_annotation_for_champion PASSED [ 37%]
+tests/integration/test_phase4.py::test_labels_arrive_from_both_sources_with_configured_delays PASSED [ 39%]
+tests/integration/test_phase4.py::test_analysts_only_review_queued_decisions PASSED [ 41%]
+tests/integration/test_phase4.py::test_analyst_throughput_bounded_by_capacity PASSED [ 43%]
+tests/integration/test_phase4.py::test_ground_truth_recorded PASSED      [ 45%]
+tests/integration/test_phase4.py::test_cohort_pending_falls_as_labels_mature PASSED [ 47%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-sre] PASSED [ 49%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-ml] PASSED [ 50%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-business] PASSED [ 52%]
+tests/integration/test_phase4.py::test_attack_annotation_on_all_dashboards PASSED [ 54%]
+tests/integration/test_phase5.py::test_scorer_reports_psi_for_every_monitored_feature PASSED [ 56%]
+tests/integration/test_phase5.py::test_retrainer_and_shadow_scorer_are_up PASSED [ 58%]
+tests/integration/test_phase5.py::test_arms_race_drift_retrain_shadow_promotion_recorded PASSED [ 60%]
+tests/integration/test_phase5.py::test_shadow_decisions_cover_the_same_txns PASSED [ 62%]
+tests/integration/test_phase5.py::test_redis_latency_falls_back_to_rules_within_budget PASSED [ 64%]
+tests/integration/test_phase5.py::test_paused_stream_processor_puts_scorer_in_stale_mode PASSED [ 66%]
+tests/integration/test_phase5.py::test_replay_writes_backtest_rows PASSED [ 68%]
+tests/integration/test_phase6.py::test_embedding_model_is_current PASSED [ 70%]
+tests/integration/test_phase6.py::test_pusher_keeps_up_with_live_traffic PASSED [ 72%]
+tests/integration/test_phase6.py::test_online_states_are_fresh_for_active_cards PASSED [ 74%]
+tests/integration/test_phase6.py::test_sequence_model_registered_with_its_embedding PASSED [ 76%]
+tests/integration/test_phase6.py::test_comparison_on_record_including_where_it_did_not_help PASSED [ 78%]
+tests/integration/test_phase6.py::test_adaptive_attacker_can_be_held_at_a_level PASSED [ 80%]
+tests/integration/test_phase7.py::test_demo_storyline_completed PASSED   [ 82%]
+tests/integration/test_phase7.py::test_demo_timings_are_an_override_only PASSED [ 84%]
+tests/integration/test_phase7.py::test_leak_experiment_on_record PASSED  [ 86%]
+tests/integration/test_phase7.py::test_bloom_filter_has_a_live_signal PASSED [ 88%]
+tests/integration/test_stack.py::test_kafka_topics_exist PASSED          [ 90%]
+tests/integration/test_stack.py::test_redis_has_bloom_and_hll PASSED     [ 92%]
+tests/integration/test_stack.py::test_postgres_migrated PASSED           [ 94%]
+tests/integration/test_stack.py::test_prometheus_targets_up PASSED       [ 96%]
+tests/integration/test_stack.py::test_probe_reports_all_dependencies_up PASSED [ 98%]
+tests/integration/test_stack.py::test_grafana_provisioned_and_annotations_round_trip PASSED [100%]
+
+================ 51 passed, 96 deselected in 423.18s (0:07:03) =================
