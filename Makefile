@@ -4,7 +4,7 @@ COMPOSE := docker compose
 # Behind a TLS-intercepting proxy: make up EXTRA_CA_CERT=/path/to/ca.crt
 EXTRA_CA_CERT ?=
 
-.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast retrain replay chaos chaos-off embeddings
+.PHONY: help env certs build up down clean ps logs check lint fmt test test-integration verify backfill batch-profile attack traffic dashboards train loadtest bench-feast retrain replay chaos chaos-off embeddings demo
 
 help: ## List targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -107,3 +107,8 @@ traffic: ## Set normal traffic rate: make traffic TPS=500
 
 dashboards: ## Regenerate provisioned dashboard JSON from scripts/build_dashboards.py
 	uv run python scripts/build_dashboards.py
+
+demo: ## The 10-minute storyline: normal -> card testing -> adaptive evades -> drift -> retrain -> recovery
+	TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+	TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+	uv run --env-file .env python scripts/demo.py

@@ -42,3 +42,26 @@ def drain(c: Consumer, seconds: float) -> list:
     while time.time() < end:
         out += [m for m in c.consume(500, timeout=0.5) if not m.error()]
     return out
+
+
+def demo_windows(teardown_s: float = 180) -> list[tuple]:
+    """(start, end) of every recorded `make demo` run (results/demo-*.json). During a demo
+    the clocks are compressed (docker-compose.demo.yml: 2 s sim days, 60 s label maturity)
+    and services restart, so checks of the normal timings skip these windows."""
+    import json
+    from datetime import datetime, timedelta
+    from pathlib import Path
+
+    out = []
+    for f in sorted(Path("results").glob("demo-*.json")):
+        run = json.loads(f.read_text())
+        start = datetime.fromisoformat(run["started"].replace("Z", "+00:00"))
+        out.append((start, start + timedelta(seconds=run["duration_s"] + teardown_s)))
+    return out
+
+
+def outside_demos(column: str) -> tuple[str, list]:
+    """SQL condition (and its params) keeping rows whose `column` is outside every demo."""
+    wins = demo_windows()
+    sql = "".join(f" AND NOT ({column} >= %s AND {column} < %s)" for _ in wins)
+    return sql, [t for w in wins for t in w]

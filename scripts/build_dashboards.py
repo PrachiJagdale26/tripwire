@@ -451,6 +451,25 @@ def ml() -> dict[str, Any]:
         8,
         6,
     )
+    L.row("Redis fraud primitives: confirmed-fraud devices (RedisBloom, fp:bf:compromised_devices)")
+    L.add(
+        ts(
+            "Devices tied to confirmed fraud: added to the Bloom filter vs txns seen from them",
+            [
+                (
+                    'sum(rate(tripwire_stream_events_total{topic="chargebacks",result="ok"}[1m]))',
+                    "chargebacks (device added)",
+                ),
+                (
+                    "sum(rate(tripwire_compromised_device_txns_total[1m]))",
+                    "txns from a flagged device",
+                ),
+            ],
+            "ops",
+        ),
+        24,
+        6,
+    )
     L.row("Drift, retraining and shadow (the adaptive attacker's arms race)")
     L.add(
         ts(

@@ -1,6 +1,6 @@
 # Tripwire: repo tree and phase plan
 
-Status: **approved 2026-12-17. Phase 6 complete** (see results/phase1.md – phase6.md).
+Status: **approved 2026-12-17. Phase 7 complete: all phases done** (see results/phase1.md – phase7.md).
 
 ## 1. Decisions to approve first
 
@@ -11,7 +11,7 @@ Status: **approved 2026-12-17. Phase 6 complete** (see results/phase1.md – pha
 | D3 | `store.push()` rate | per-event pushes at 200–1000 TPS | Micro-batch pushes every 200 ms (configurable) | One push per event will not keep up. This adds ≤200 ms of staleness, which the freshness gauges show honestly. |
 | D4 | On-demand features | ODFVs on the hot path | Feast ODFVs in `mode="python"`, computed in the scorer via `get_online_features` | Pandas-mode ODFVs cost several ms per call. Python mode keeps them under budget. I'll benchmark this at the start of Phase 3 and report before building more on it. |
 | D5 | Fallback under Redis chaos | rules-only fallback | Fallback rules read **only** an in-process cache in the scorer (last-seen device blocklist plus per-card counters kept in memory from its own consumer stream) and never Redis | If the fallback read Redis, injected Redis latency would slow it too, and degradation would not be graceful. |
-| D6 | Labels in the 3-minute demo | delayed chargebacks (1–30 days, compressed) | `make demo` uses a high time-compression factor (1 simulated day ≈ 2 s). The retrain uses analyst labels plus chargebacks that have matured, and the README says so | Without compression, no chargeback arrives within 3 minutes. |
+| D6 | Labels in the demo (≈10 min, not 3: see results/phase7.md) | delayed chargebacks (1–30 days, compressed) | `make demo` uses a high time-compression factor (1 simulated day ≈ 2 s). The retrain uses analyst labels plus chargebacks that have matured, and the README says so | Without compression, no chargeback arrives within 3 minutes. |
 | D7 | Training history | Batch views need 30 days | `make backfill` runs the simulator in fast-forward to write 45 simulated days of parquet + labels (seeded) | The batch views and point-in-time training need history before the live stream starts. |
 | D8 | Grafana annotations auth | via Grafana API | Basic auth with `GRAFANA_ADMIN_USER/PASSWORD` from `.env` (`.env.example` committed, `.env` git-ignored) | No hardcoded secrets, and no extra token bootstrap service. |
 | D9 | Where numbers come from | "every README number from an actual run" | Every table in the README records the machine it ran on (CPU, RAM, Docker version) and the commit | This cloud container (4 vCPU, 15 GB) is not your laptop. I'll run on it and label it; you can re-run `make loadtest` on your laptop to replace the figures. |
@@ -24,6 +24,10 @@ Status: **approved 2026-12-17. Phase 6 complete** (see results/phase1.md – pha
 No other tools beyond the fixed stack. Pydantic comes with FastAPI; `httpx` is FastAPI's test client; `pyarrow` comes with Feast.
 
 ## 2. Repo tree
+
+As proposed before Phase 1. While building, several planned modules were merged into fewer
+files (for example `scorer/app.py`, `consumer.py` and `features.py` became `scorer/main.py` and
+`scorer/core.py`); `src/tripwire/` is the source of truth.
 
 ```
 tripwire/
@@ -113,7 +117,7 @@ tripwire/
 │       └── dashboards/{sre,ml,business}.json
 ├── scripts/
 │   ├── loadtest.py                # fixed-TPS producer + latency report from Prometheus
-│   └── demo.py                    # the 3-minute storyline behind `make demo`
+│   └── demo.py                    # the ~10-minute storyline behind `make demo` (D6)
 ├── notebooks/leak_experiment.ipynb
 ├── models/                        # registry (git-ignored except .gitkeep)
 ├── data/                          # parquet offline store (git-ignored)

@@ -14,6 +14,7 @@ import glob
 import json
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -117,6 +118,10 @@ def load_analyst_labels(cfg: Config, cutoff_ms: int) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["txn_id", "label_ts_ms", "is_fraud"])
 
 
+def _before(ts: pd.Series) -> pd.Series:
+    return ts - pd.Timedelta(milliseconds=1)
+
+
 def build(
     cfg: Config,
     start_ms: int,
@@ -126,8 +131,13 @@ def build(
     analyst: pd.DataFrame | None = None,
     mature_before_ms: int | None = None,
     gru: NumpyGRU | None = None,
+    as_of: Callable[[pd.Series], pd.Series] | None = None,
 ) -> Dataset:
     """Point-in-time training rows for txns in [start_ms, end_ms).
+
+    `as_of` maps each txn's event time to the time its features are read at; the default
+    (and the only correct choice) is event_ts - 1 ms. notebooks/leak_experiment.ipynb
+    passes wrong ones on purpose.
 
     Labels: chargebacks arrived by `label_cutoff_ms`, plus analyst verdicts if given
     (analyst fraud = positive). With `mature_before_ms` (live windows, whose chargeback
@@ -179,7 +189,7 @@ def build(
             "row": np.arange(len(tx)),
             "card_id": tx["card_id"],
             "device_id": tx["device_id"],
-            "event_timestamp": tx["event_timestamp"] - pd.Timedelta(milliseconds=1),
+            "event_timestamp": (as_of or _before)(tx["event_timestamp"]),
             "amount": tx["amount"],
             "txn_ts_ms": tx["event_ts_ms"],
         }

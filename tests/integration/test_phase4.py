@@ -9,7 +9,7 @@ import time
 import httpx
 import psycopg
 import pytest
-from helpers import prom_value
+from helpers import outside_demos, prom_value
 
 from tripwire.common.config import get_config
 
@@ -35,13 +35,17 @@ def one(pg, sql, *args):
 
 
 def test_labels_arrive_from_both_sources_with_configured_delays(pg, cfg):
+    # make demo compresses chargeback delays for txns made during a demo: skip those.
+    demo_sql, demo_params = outside_demos("txn_ts")
     rows = {
         r[0]: r[1:]
         for r in pg.execute(
             "SELECT source, count(*), min(extract(epoch FROM label_ts - txn_ts)),"
             " max(extract(epoch FROM label_ts - txn_ts)) FROM labels"
             " WHERE reason IS DISTINCT FROM 'test'"  # test_phase2's synthetic chargeback
-            " GROUP BY source"
+            + demo_sql
+            + " GROUP BY source",
+            demo_params,
         )
     }
     assert set(rows) == {"chargeback", "analyst"}, rows
@@ -68,12 +72,14 @@ def test_analysts_only_review_queued_decisions(pg):
     a txn first logged as ALLOW can be re-decided REVIEW and reach the queue. Rare.
     Checked over the last hour: before Phase 5's txn-id fix, repeated ids joined verdicts
     to other txns' decisions (results/phase5.md)."""
-    bad, total = one(
-        pg,
+    # make demo restarts the scorer twice per run, so it re-scores more: skip demos.
+    demo_sql, demo_params = outside_demos("d.decided_ts")
+    bad, total = pg.execute(
         "SELECT count(*) FILTER (WHERE d.decision <> 'REVIEW'), count(*)"
         " FROM labels l JOIN decisions d USING (txn_id) WHERE l.source = 'analyst'"
-        " AND l.label_ts > now() - interval '1 hour'",
-    )
+        " AND l.label_ts > now() - interval '1 hour'" + demo_sql,
+        demo_params,
+    ).fetchone()
     assert total > 0 and bad <= max(1, 0.01 * total), (bad, total)
 
 
@@ -93,9 +99,12 @@ def test_ground_truth_recorded(pg):
 
 
 def test_cohort_pending_falls_as_labels_mature(pg):
+    # Snapshots taken under make demo's 60 s label maturity are not comparable: skip them.
+    demo_sql, demo_params = outside_demos("measured_at")
     rows = pg.execute(
         "SELECT cohort_start, flagged_pending_pct FROM cohort_metrics"
-        " WHERE flagged > 0 ORDER BY cohort_start, measured_at"
+        " WHERE flagged > 0" + demo_sql + " ORDER BY cohort_start, measured_at",
+        demo_params,
     ).fetchall()
     series: dict = {}
     for cohort, pct in rows:
@@ -107,12 +116,11 @@ def test_cohort_pending_falls_as_labels_mature(pg):
             f"pending rose for {c}: {s}"
         )
     assert any(s[0] - s[-1] >= 10 for s in multi.values()), "no cohort matured visibly"
-    matured = one(
-        pg,
+    matured = pg.execute(
         "SELECT count(*) FROM cohort_metrics WHERE flagged > 0 AND age_s > %s"
-        " AND flagged_pending_pct > 0",
-        get_config().labels.maturity_s + get_config().labels.cohort_bucket_s,
-    )
+        " AND flagged_pending_pct > 0" + demo_sql,
+        [get_config().labels.maturity_s + get_config().labels.cohort_bucket_s, *demo_params],
+    ).fetchone()
     assert matured[0] == 0, "cohorts past the chargeback window have nothing pending"
 
 

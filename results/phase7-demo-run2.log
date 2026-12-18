@@ -1,0 +1,144 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env python scripts/demo.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+[00:00] champion -> m20261218-161203 (backfill only, has never seen the adaptive attacker)
+[00:00] switching to demo timings (docker-compose.demo.yml) ...
+ Container tripwire-label-joiner-1 Recreate 
+ Container tripwire-retrainer-1 Recreate 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-shadow-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreate 
+ Container tripwire-simulator-1 Recreated 
+ Container tripwire-retrainer-1 Recreated 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-label-joiner-1 Recreated 
+ Container tripwire-shadow-scorer-1 Recreated 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-retrainer-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-scorer-1 Healthy 
+
+=== Act 1: normal traffic ===
+[00:16] simulator at 200.0 TPS; the scorer collects its drift baseline (60 s)
+[00:17] scoring 112 txns/s, p99 22.0 ms
+[00:27] scoring 0 txns/s, p99 24.8 ms
+[00:37] scoring 0 txns/s, p99 25.5 ms
+[00:47] scoring 0 txns/s, p99 22.7 ms
+[00:57] scoring 63 txns/s, p99 53.4 ms
+[01:07] scoring 130 txns/s, p99 48.3 ms
+[01:17] scoring 198 txns/s, p99 47.6 ms
+[01:28] scoring 200 txns/s, p99 45.0 ms
+[01:38] scoring 200 txns/s, p99 42.5 ms
+[01:48] scoring 201 txns/s, p99 19.1 ms
+[01:58] scoring 200 txns/s, p99 16.6 ms
+[01:58] normal traffic: 21,129 txns, 0.047 % blocked, 0.000 % sent to review
+
+=== Act 2: card testing attack -> detection ===
+[01:58] card testing: 40 stolen cards, 25 tiny charges/s for 45 s (card_testing-0001)
+[02:08] card testing so far: 218 txns, 78.0 % blocked or sent to review
+[02:18] card testing so far: 492 txns, 82.5 % blocked or sent to review
+[02:28] card testing so far: 765 txns, 85.1 % blocked or sent to review
+[02:39] card testing so far: 1,013 txns, 86.1 % blocked or sent to review
+[02:49] card testing so far: 1,125 txns, 86.2 % blocked or sent to review
+[02:59] card testing so far: 1,125 txns, 86.2 % blocked or sent to review
+[02:59] RedisBloom: 1,375 txns came from devices already tied to confirmed fraud
+
+=== Act 3: adaptive attacker evades ===
+[02:59] adaptive attacker launched (adaptive-0002); it removes a signal each time 30 % is caught
+[02:59] attacker level 0, caught in the last 30 s: 0.0 % of 0
+[03:09] attacker level 1, caught in the last 30 s: 49.7 % of 151
+[03:19] attacker level 1, caught in the last 30 s: 49.2 % of 311
+[03:29] attacker level 1, caught in the last 30 s: 53.9 % of 447
+[03:39] attacker level 1, caught in the last 30 s: 65.8 % of 448
+[03:49] attacker level 1, caught in the last 30 s: 70.9 % of 430
+[04:00] attacker level 2, caught in the last 30 s: 47.7 % of 438
+[04:10] attacker level 2, caught in the last 30 s: 21.5 % of 427
+[04:20] attacker level 2, caught in the last 30 s: 6.2 % of 422
+[04:30] attacker level 2, caught in the last 30 s: 8.2 % of 428
+[04:40] attacker level 2, caught in the last 30 s: 8.2 % of 450
+[04:50] attacker level 2, caught in the last 30 s: 9.0 % of 435
+[05:00] attacker level 2, caught in the last 30 s: 9.2 % of 393
+[05:10] attacker level 2, caught in the last 30 s: 7.4 % of 403
+[05:20] attacker level 2, caught in the last 30 s: 8.2 % of 428
+[05:31] attacker level 2, caught in the last 30 s: 7.8 % of 447
+[05:41] attacker level 2, caught in the last 30 s: 7.9 % of 431
+[05:51] attacker level 2, caught in the last 30 s: 6.6 % of 423
+[06:01] attacker level 2, caught in the last 30 s: 5.9 % of 408
+[06:11] attacker level 2, caught in the last 30 s: 5.9 % of 425
+[06:21] attacker level 2, caught in the last 30 s: 5.5 % of 421
+[06:31] attacker level 2, caught in the last 30 s: 5.7 % of 440
+[06:41] attacker level 2, caught in the last 30 s: 4.8 % of 434
+
+=== Act 4: drift alert ===
+[06:41] waiting for the FeatureDrift alert (max PSI > 0.2 for 2 minutes)
+[06:41] PSI txn_count_10m 0.65, distinct_merchants_1h 0.29, is_new_device 0.08 | alert firing | attacker caught 4.9 %
+[06:41] alert pending since 00:00, alert firing since 04:09
+
+=== Act 5: retrain -> shadow -> promotion ===
+[06:42] retrainer: shadow for 21 s, challenger m20261218-164308
+[06:52] retrainer: shadow for 31 s, challenger m20261218-164308
+[07:02] retrainer: shadow for 41 s, challenger m20261218-164308
+[07:12] retrainer: shadow for 51 s, challenger m20261218-164308
+[07:22] retrainer: shadow for 61 s, challenger m20261218-164308
+[07:32] retrainer: shadow for 71 s, challenger m20261218-164308
+[07:42] retrainer: shadow for 81 s, challenger m20261218-164308
+[07:52] retrainer: shadow for 91 s, challenger m20261218-164308
+[08:02] retrainer: shadow for 101 s, challenger m20261218-164308
+[08:12] retrainer: shadow for 111 s, challenger m20261218-164308
+[08:22] retrainer: cooldown for 1 s
+[08:22] challenger m20261218-164308 promoted: net value +5,165 USD vs champion on 7457 txns
+[08:22] on final labels: champion caught 22 of 372 frauds, challenger 282
+
+=== Act 6: recovery ===
+[09:33] adaptive attacker (level 2) caught: 5.3 % before promotion -> 79.6 % after (872 txns)
+[09:33] normal txns blocked: 0.000 % before -> 0.041 % after
+
+storyline completed in 9 min 33 s -> results/demo-2026-12-18T163647Z.json
+[09:33] restoring normal timings ...
+ Container tripwire-label-joiner-1 Recreate 
+ Container tripwire-retrainer-1 Recreate 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-shadow-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreate 
+ Container tripwire-simulator-1 Recreated 
+ Container tripwire-retrainer-1 Recreated 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-label-joiner-1 Recreated 
+ Container tripwire-shadow-scorer-1 Recreated 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-retrainer-1 Healthy 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-scorer-1 Healthy 

@@ -1,0 +1,193 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env python scripts/demo.py
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+[00:00] champion -> m20261218-161203 (backfill only, has never seen the adaptive attacker)
+[00:00] switching to demo timings (docker-compose.demo.yml) ...
+ Container tripwire-redis-1 Running 
+ Container tripwire-postgres-1 Running 
+ Container tripwire-kafka-1 Running 
+ Container tripwire-prometheus-1 Running 
+ Container tripwire-retrainer-1 Recreate 
+ Container tripwire-label-joiner-1 Recreate 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-shadow-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreate 
+ Container tripwire-simulator-1 Recreated 
+ Container tripwire-retrainer-1 Recreated 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-label-joiner-1 Recreated 
+ Container tripwire-shadow-scorer-1 Recreated 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-prometheus-1 Waiting 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-prometheus-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-init-1 Starting 
+ Container tripwire-init-1 Started 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-prometheus-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-prometheus-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-scorer-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-retrainer-1 Healthy 
+
+=== Act 1: normal traffic ===
+[00:35] simulator at 200.0 TPS; the scorer collects its drift baseline (60 s)
+[00:35] scoring 0 txns/s, p99 37.7 ms
+[00:45] scoring 0 txns/s, p99 45.3 ms
+[00:55] scoring 64 txns/s, p99 49.8 ms
+[01:05] scoring 133 txns/s, p99 49.5 ms
+[01:16] scoring 197 txns/s, p99 49.3 ms
+[01:26] scoring 199 txns/s, p99 48.9 ms
+[01:36] scoring 200 txns/s, p99 48.7 ms
+[01:46] scoring 204 txns/s, p99 29.6 ms
+[01:56] scoring 203 txns/s, p99 27.6 ms
+[01:57] normal traffic: 18,725 txns, 0.037 % blocked, 0.000 % sent to review
+
+=== Act 2: card testing attack -> detection ===
+[01:57] card testing: 40 stolen cards, 25 tiny charges/s for 45 s (card_testing-0001)
+[02:07] card testing so far: 266 txns, 77.8 % blocked or sent to review
+[02:17] card testing so far: 533 txns, 80.1 % blocked or sent to review
+[02:27] card testing so far: 747 txns, 82.1 % blocked or sent to review
+[02:37] card testing so far: 1,036 txns, 83.4 % blocked or sent to review
+[02:47] card testing so far: 1,167 txns, 83.8 % blocked or sent to review
+[02:58] card testing so far: 1,167 txns, 83.8 % blocked or sent to review
+
+=== Act 3: adaptive attacker evades ===
+[02:58] adaptive attacker launched (adaptive-0002); it removes a signal each time 30 % is caught
+[02:58] attacker level 0, caught in the last 30 s: 0.0 % of 0
+[03:08] attacker level 1, caught in the last 30 s: 45.2 % of 126
+[03:18] attacker level 1, caught in the last 30 s: 41.0 % of 273
+[03:29] attacker level 1, caught in the last 30 s: 43.9 % of 394
+[03:39] attacker level 1, caught in the last 30 s: 53.4 % of 427
+[03:49] attacker level 2, caught in the last 30 s: 60.0 % of 437
+[03:59] attacker level 2, caught in the last 30 s: 44.4 % of 399
+[04:09] attacker level 2, caught in the last 30 s: 19.1 % of 444
+[04:19] attacker level 2, caught in the last 30 s: 2.5 % of 439
+
+=== Act 4: drift alert ===
+[04:19] waiting for the FeatureDrift alert (max PSI > 0.2 for 2 minutes)
+[04:19] PSI txn_count_10m 0.37, cards_per_device_24h 0.28, distinct_merchants_1h 0.10 | alert firing | attacker caught 2.5 %
+
+=== Act 5: retrain -> shadow -> promotion ===
+[04:20] retrainer: idle for 231 s
+[04:30] retrainer: waiting_for_labels for 8 s
+[04:40] retrainer: waiting_for_labels for 18 s
+[04:50] retrainer: waiting_for_labels for 28 s
+[05:00] retrainer: training for 8 s
+[05:10] retrainer: training for 18 s
+[05:20] retrainer: training for 28 s
+[05:30] retrainer: training for 38 s
+[05:40] retrainer: training for 48 s
+[05:50] retrainer: training for 59 s
+[06:00] retrainer: training for 69 s
+[06:10] retrainer: training for 79 s
+[06:21] retrainer: training for 89 s
+[06:31] retrainer: shadow for 3 s, challenger m20261218-161906
+[06:41] retrainer: shadow for 13 s, challenger m20261218-161906
+[06:51] retrainer: shadow for 23 s, challenger m20261218-161906
+[07:01] retrainer: shadow for 33 s, challenger m20261218-161906
+[07:11] retrainer: shadow for 43 s, challenger m20261218-161906
+[07:21] retrainer: shadow for 54 s, challenger m20261218-161906
+[07:31] retrainer: shadow for 64 s, challenger m20261218-161906
+[07:41] retrainer: shadow for 74 s, challenger m20261218-161906
+[07:51] retrainer: shadow for 84 s, challenger m20261218-161906
+[08:01] retrainer: shadow for 94 s, challenger m20261218-161906
+[08:11] retrainer: shadow for 104 s, challenger m20261218-161906
+[08:21] retrainer: shadow for 114 s, challenger m20261218-161906
+[08:32] retrainer: cooldown for 3 s
+[08:32] challenger m20261218-161906 promoted: net value +9,265 USD vs champion on 9117 txns
+[08:32] on final labels: champion caught 12 of 456 frauds, challenger 452
+
+=== Act 6: recovery ===
+[09:42] adaptive attacker (level 2) caught: 2.9 % before promotion -> 99.2 % after (968 txns)
+[09:42] normal txns blocked: 0.000 % before -> 0.000 % after
+
+storyline completed in 9 min 42 s -> results/demo-2026-12-18T161239Z.json
+[09:43] restoring normal timings ...
+ Container tripwire-prometheus-1 Running 
+ Container tripwire-postgres-1 Running 
+ Container tripwire-kafka-1 Running 
+ Container tripwire-redis-1 Running 
+ Container tripwire-label-joiner-1 Recreate 
+ Container tripwire-retrainer-1 Recreate 
+ Container tripwire-scorer-1 Recreate 
+ Container tripwire-shadow-scorer-1 Recreate 
+ Container tripwire-simulator-1 Recreate 
+ Container tripwire-simulator-1 Recreated 
+ Container tripwire-retrainer-1 Recreated 
+ Container tripwire-scorer-1 Recreated 
+ Container tripwire-label-joiner-1 Recreated 
+ Container tripwire-shadow-scorer-1 Recreated 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-prometheus-1 Waiting 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-prometheus-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-init-1 Starting 
+ Container tripwire-init-1 Started 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-simulator-1 Starting 
+ Container tripwire-shadow-scorer-1 Starting 
+ Container tripwire-scorer-1 Starting 
+ Container tripwire-retrainer-1 Starting 
+ Container tripwire-label-joiner-1 Starting 
+ Container tripwire-simulator-1 Started 
+ Container tripwire-shadow-scorer-1 Started 
+ Container tripwire-scorer-1 Started 
+ Container tripwire-retrainer-1 Started 
+ Container tripwire-label-joiner-1 Started 
+ Container tripwire-shadow-scorer-1 Waiting 
+ Container tripwire-retrainer-1 Waiting 
+ Container tripwire-label-joiner-1 Waiting 
+ Container tripwire-init-1 Waiting 
+ Container tripwire-redis-1 Waiting 
+ Container tripwire-prometheus-1 Waiting 
+ Container tripwire-postgres-1 Waiting 
+ Container tripwire-kafka-1 Waiting 
+ Container tripwire-scorer-1 Waiting 
+ Container tripwire-simulator-1 Waiting 
+ Container tripwire-init-1 Exited 
+ Container tripwire-prometheus-1 Healthy 
+ Container tripwire-postgres-1 Healthy 
+ Container tripwire-redis-1 Healthy 
+ Container tripwire-kafka-1 Healthy 
+ Container tripwire-simulator-1 Healthy 
+ Container tripwire-label-joiner-1 Healthy 
+ Container tripwire-retrainer-1 Healthy 
+ Container tripwire-shadow-scorer-1 Healthy 
+ Container tripwire-scorer-1 Healthy 

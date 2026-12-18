@@ -1,0 +1,26 @@
+# `make demo` timings: the same services and code, with the slow clocks compressed so the
+# whole drift -> labels -> retrain -> shadow -> promote loop runs in minutes, not an hour.
+# Used as an override: docker compose -f docker-compose.yml -f docker-compose.demo.yml ...
+# `make demo` puts the normal timings back when it ends (scripts/demo.py).
+x-demo-env: &demo-env
+  # Chargebacks arrive 2-60 s after the txn instead of 1-30 min (1 sim day = 2 s), so
+  # labels mature in 60 s and the retrainer can train and judge on real labels.
+  TRIPWIRE__SIMULATOR__SECONDS_PER_SIM_DAY: "2"
+  TRIPWIRE__LABELS__MATURITY_S: "60"
+  # Drift: PSI over the last 2 minutes against the first minute a model served.
+  TRIPWIRE__SCORER__DRIFT_WINDOW_S: "120"
+  TRIPWIRE__SCORER__DRIFT_BASELINE_S: "60"
+  # Retrainer: 90 s label wait (chargebacks take up to 60 s), train on the demo's last
+  # 10 minutes, 2-minute shadow.
+  TRIPWIRE__RETRAIN__LABEL_WAIT_S: "90"
+  TRIPWIRE__RETRAIN__LIVE_MINUTES: "10"
+  TRIPWIRE__RETRAIN__SHADOW_MIN_S: "120"
+  TRIPWIRE__RETRAIN__SHADOW_MAX_S: "600"
+  TRIPWIRE__RETRAIN__COOLDOWN_S: "60"
+
+services:
+  simulator: {environment: *demo-env}
+  scorer: {environment: *demo-env}
+  shadow-scorer: {environment: *demo-env}
+  label-joiner: {environment: *demo-env}
+  retrainer: {environment: *demo-env}

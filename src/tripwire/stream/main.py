@@ -29,6 +29,12 @@ from tripwire.stream.sinks import ParquetSink, PushBuffer, compact
 log = logging.getLogger("tripwire.stream")
 
 EVENTS = Counter("tripwire_stream_events_total", "Events consumed", ["topic", "result"])
+# A live signal, not a model feature: a Bloom filter has no history, so a training row
+# cannot ask "was this device in the filter at txn - 1 ms?" (README, "Redis primitives").
+COMPROMISED = Counter(
+    "tripwire_compromised_device_txns_total",
+    "Txns from a device already in the compromised-device Bloom filter (confirmed fraud)",
+)
 BATCH = Histogram(
     "tripwire_stream_batch_seconds",
     "Processing time per consumed batch",
@@ -161,6 +167,7 @@ class Processor:
         if not txns:
             return
         feats = self.prims.apply(txns)
+        COMPROMISED.inc(sum(self.prims.is_compromised([str(t["device_id"]) for t in txns])))
         now = time.time()
         for txn, f in zip(txns, feats, strict=True):
             for view, row in feature_rows(txn, f):

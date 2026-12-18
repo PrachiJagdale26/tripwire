@@ -1,0 +1,379 @@
+{
+  "window_ms": [
+    1797547060454,
+    1797568660454
+  ],
+  "cutoff_ms": 1797611321458,
+  "results": {
+    "correct/offline": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.7962,
+      "ap_vs_ground_truth": 0.9996,
+      "net_value_usd_per_hour": 1178806.21,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14199.0,
+      "normal_blocked_rate": 2.8e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9875,
+          "blocked_or_reviewed": 0.9875,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.996,
+          "blocked_or_reviewed": 0.996,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9769,
+          "blocked_or_reviewed": 0.9769,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "correct/online": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.7962,
+      "ap_vs_ground_truth": 0.9996,
+      "net_value_usd_per_hour": 1178806.21,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14199.0,
+      "normal_blocked_rate": 2.8e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9875,
+          "blocked_or_reviewed": 0.9875,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.996,
+          "blocked_or_reviewed": 0.996,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9769,
+          "blocked_or_reviewed": 0.9769,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "leak_self/offline": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.794,
+      "ap_vs_ground_truth": 0.9976,
+      "net_value_usd_per_hour": 1179835.16,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14280.0,
+      "normal_blocked_rate": 0.000111,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9937,
+          "blocked_or_reviewed": 0.9937,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9971,
+          "blocked_or_reviewed": 0.9971,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9799,
+          "blocked_or_reviewed": 0.9799,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "leak_self/online": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.7953,
+      "ap_vs_ground_truth": 0.9999,
+      "net_value_usd_per_hour": 1171509.05,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14143.0,
+      "normal_blocked_rate": 0.0,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9561,
+          "blocked_or_reviewed": 0.9561,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9958,
+          "blocked_or_reviewed": 0.9958,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9762,
+          "blocked_or_reviewed": 0.9762,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9888,
+          "blocked_or_reviewed": 0.9888,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "leak_hourly/offline": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.793,
+      "ap_vs_ground_truth": 0.9999,
+      "net_value_usd_per_hour": 1163908.78,
+      "reviews_per_hour": 1087.0,
+      "blocks_per_hour": 11886.0,
+      "normal_blocked_rate": 0.0,
+      "normal_reviewed_rate": 1.4e-05,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9028,
+          "blocked_or_reviewed": 0.9185,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9998,
+          "blocked_or_reviewed": 0.9999,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.1942,
+          "blocked_or_reviewed": 0.5585,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 1.0,
+          "blocked_or_reviewed": 1.0,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "leak_hourly/online": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.7504,
+      "ap_vs_ground_truth": 0.9772,
+      "net_value_usd_per_hour": 766581.16,
+      "reviews_per_hour": 267.0,
+      "blocks_per_hour": 8568.0,
+      "normal_blocked_rate": 2.8e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.6771,
+          "blocked_or_reviewed": 0.6771,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.7131,
+          "blocked_or_reviewed": 0.7289,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.2442,
+          "blocked_or_reviewed": 0.2861,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.5914,
+          "blocked_or_reviewed": 0.5923,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "leak_device_flag/offline": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.8135,
+      "ap_vs_ground_truth": 0.9998,
+      "net_value_usd_per_hour": 1180129.71,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14595.0,
+      "normal_blocked_rate": 0.000426,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 1.0,
+          "blocked_or_reviewed": 1.0,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 1.0,
+          "blocked_or_reviewed": 1.0,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 1.0,
+          "blocked_or_reviewed": 1.0,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 1.0,
+          "blocked_or_reviewed": 1.0,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "leak_device_flag/online": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.6483,
+      "ap_vs_ground_truth": 0.8571,
+      "net_value_usd_per_hour": 622149.34,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 8573.0,
+      "normal_blocked_rate": 0.000374,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.2006,
+          "blocked_or_reviewed": 0.2006,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.6872,
+          "blocked_or_reviewed": 0.6872,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.3401,
+          "blocked_or_reviewed": 0.3401,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.5219,
+          "blocked_or_reviewed": 0.5219,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "device_flag_pit/offline": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.7937,
+      "ap_vs_ground_truth": 0.9997,
+      "net_value_usd_per_hour": 1178911.82,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14162.0,
+      "normal_blocked_rate": 1.4e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9937,
+          "blocked_or_reviewed": 0.9937,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9955,
+          "blocked_or_reviewed": 0.9955,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9684,
+          "blocked_or_reviewed": 0.9684,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    },
+    "device_flag_pit/online": {
+      "rows": 82981,
+      "hours": 1.0,
+      "ap_vs_chargebacks": 0.7937,
+      "ap_vs_ground_truth": 0.9997,
+      "net_value_usd_per_hour": 1178911.82,
+      "reviews_per_hour": 0.0,
+      "blocks_per_hour": 14162.0,
+      "normal_blocked_rate": 1.4e-05,
+      "normal_reviewed_rate": 0.0,
+      "per_attack": {
+        "account_takeover": {
+          "txns": 319,
+          "blocked": 0.9937,
+          "blocked_or_reviewed": 0.9937,
+          "labelled_by_chargeback": 0.9687
+        },
+        "adaptive": {
+          "txns": 8971,
+          "blocked": 0.9955,
+          "blocked_or_reviewed": 0.9955,
+          "labelled_by_chargeback": 0.699
+        },
+        "card_testing": {
+          "txns": 2940,
+          "blocked": 0.9684,
+          "blocked_or_reviewed": 0.9684,
+          "labelled_by_chargeback": 0.602
+        },
+        "mule_ring": {
+          "txns": 2058,
+          "blocked": 0.9995,
+          "blocked_or_reviewed": 0.9995,
+          "labelled_by_chargeback": 0.9223
+        }
+      }
+    }
+  }
+}

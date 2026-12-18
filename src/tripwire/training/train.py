@@ -241,6 +241,7 @@ def run(
         "params": cfg.training.params,
         "best_iteration": booster.best_iteration,
         "data": {
+            "dataset_schema": DATASET_SCHEMA,
             "window_start_ms": start,
             "window_end_ms": end,
             "label_cutoff_ms": cutoff,

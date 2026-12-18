@@ -1,0 +1,97 @@
+ Container tripwire-init-run-14e94719448d Creating 
+ Container tripwire-init-run-14e94719448d Created 
+2026-12-18 16:10:44,469 INFO tripwire.stream.sinks compacted before reading: {'card_device': 14, 'card_embedding': 14, 'card_velocity': 14, 'chargebacks': 14, 'device_graph': 14, 'transactions': 14}
+2026-12-18 16:10:45,104 INFO tripwire.train dataset from cache dataset-v2-1797547060454-1797568660454-0.1-19.parquet
+[LightGBM] [Warning] Met categorical feature which contains sparse values. Consider renumbering to consecutive integers started from zero
+2026-12-18 16:12:03,402 INFO tripwire.train registered m20261218-161203: {"rows": 82981, "hours": 1.0, "ap_vs_chargebacks": 0.7962, "ap_vs_ground_truth": 0.9996, "net_value_usd_per_hour": 1178806.21, "reviews_per_hour": 0.0, "blocks_per_hour": 14199.0, "normal_blocked_rate": 2.8e-05, "normal_reviewed_rate": 0.0, "per_attack": {"account_takeover": {"txns": 319, "blocked": 0.9875, "blocked_or_reviewed": 0.9875, "labelled_by_chargeback": 0.9687}, "adaptive": {"txns": 8971, "blocked": 0.996, "blocked_or_reviewed": 0.996, "labelled_by_chargeback": 0.699}, "card_testing": {"txns": 2940, "blocked": 0.9769, "blocked_or_reviewed": 0.9769, "labelled_by_chargeback": 0.602}, "mule_ring": {"txns": 2058, "blocked": 0.9995, "blocked_or_reviewed": 0.9995, "labelled_by_chargeback": 0.9223}}}
+{
+  "version": "m20261218-161203",
+  "thresholds": {
+    "review": 0.9459868904042235,
+    "block": 0.9459868904042235,
+    "chosen_on": "val",
+    "review_capacity_per_hour": 300.0,
+    "val_net_value_usd": 892374.37,
+    "val_reviews_per_hour": 0.0
+  },
+  "test": {
+    "rows": 82981,
+    "hours": 1.0,
+    "ap_vs_chargebacks": 0.7962,
+    "ap_vs_ground_truth": 0.9996,
+    "net_value_usd_per_hour": 1178806.21,
+    "reviews_per_hour": 0.0,
+    "blocks_per_hour": 14199.0,
+    "normal_blocked_rate": 2.8e-05,
+    "normal_reviewed_rate": 0.0,
+    "per_attack": {
+      "account_takeover": {
+        "txns": 319,
+        "blocked": 0.9875,
+        "blocked_or_reviewed": 0.9875,
+        "labelled_by_chargeback": 0.9687
+      },
+      "adaptive": {
+        "txns": 8971,
+        "blocked": 0.996,
+        "blocked_or_reviewed": 0.996,
+        "labelled_by_chargeback": 0.699
+      },
+      "card_testing": {
+        "txns": 2940,
+        "blocked": 0.9769,
+        "blocked_or_reviewed": 0.9769,
+        "labelled_by_chargeback": 0.602
+      },
+      "mule_ring": {
+        "txns": 2058,
+        "blocked": 0.9995,
+        "blocked_or_reviewed": 0.9995,
+        "labelled_by_chargeback": 0.9223
+      }
+    }
+  },
+  "data": {
+    "dataset_schema": 2,
+    "window_start_ms": 1797547060454,
+    "window_end_ms": 1797568660454,
+    "label_cutoff_ms": 1797610244469,
+    "label_source": "chargebacks arrived by label_cutoff (attack + dispute)",
+    "point_in_time": "features joined at event_ts - 1 ms",
+    "splits_ms": {
+      "train": [
+        1797547060462,
+        1797561460374
+      ],
+      "val": [
+        1797561460525,
+        1797565060412
+      ],
+      "test": [
+        1797565060456,
+        1797568660394
+      ]
+    },
+    "split_rows": {
+      "train": 327816,
+      "val": 81033,
+      "test": 82981
+    },
+    "split_positives": {
+      "train": 38536,
+      "val": 8684,
+      "test": 10466
+    },
+    "txns_in_window": 4402467,
+    "positives_in_window": 57686,
+    "labels_pending_at_cutoff": 0,
+    "unlabelled_too_young_dropped": 0,
+    "rows": 491830,
+    "rows_dropped_same_ms_collision": 0,
+    "positives": 57686,
+    "negative_sample_rate": 0.1,
+    "join_s": 31.3,
+    "build_s": 34.9,
+    "cached": true
+  }
+}

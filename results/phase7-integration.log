@@ -1,0 +1,143 @@
+TRIPWIRE__KAFKA__BOOTSTRAP=localhost:9094 TRIPWIRE__REDIS__HOST=localhost \
+TRIPWIRE__POSTGRES__HOST=localhost TRIPWIRE__GRAFANA__URL=http://localhost:3000 \
+uv run --env-file .env pytest -m integration -v 
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/tripwire/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/user/tripwire
+configfile: pyproject.toml
+testpaths: tests
+plugins: typeguard-4.7.0, platformdirs-4.16.0, anyio-4.16.0
+collecting ... collected 147 items / 96 deselected / 51 selected
+
+tests/integration/test_phase2.py::test_stream_keeps_up_with_simulator PASSED [  1%]
+tests/integration/test_phase2.py::test_parquet_landing PASSED            [  3%]
+tests/integration/test_phase2.py::test_malformed_goes_to_dlq PASSED      [  5%]
+tests/integration/test_phase2.py::test_chargeback_feeds_bloom PASSED     [  7%]
+tests/integration/test_phase2.py::test_card_testing_raises_velocity_and_merchant_spread PASSED [  9%]
+tests/integration/test_phase2.py::test_mule_ring_raises_cards_per_device PASSED [ 11%]
+tests/integration/test_phase2.py::test_account_takeover_flags_new_device_and_amount PASSED [ 13%]
+tests/integration/test_phase2.py::test_attack_launch_annotated PASSED    [ 15%]
+tests/integration/test_phase2.py::test_backfill_point_in_time PASSED     [ 17%]
+tests/integration/test_phase2.py::test_stall_alert_fires_and_clears PASSED [ 19%]
+tests/integration/test_phase3.py::test_registry_folder_complete PASSED   [ 21%]
+tests/integration/test_phase3.py::test_champion_is_monotone_in_activity PASSED [ 23%]
+tests/integration/test_phase3.py::test_scorer_serves_the_champion PASSED [ 25%]
+tests/integration/test_phase3.py::test_score_endpoint_explains PASSED    [ 27%]
+tests/integration/test_phase3.py::test_decisions_carry_version_thresholds_reasons PASSED [ 29%]
+tests/integration/test_phase3.py::test_attacks_are_stopped_normal_traffic_flows PASSED [ 31%]
+tests/integration/test_phase3.py::test_decision_log_rows PASSED          [ 33%]
+tests/integration/test_phase3.py::test_scoring_p99_within_budget PASSED  [ 35%]
+tests/integration/test_phase3.py::test_deploy_annotation_for_champion PASSED [ 37%]
+tests/integration/test_phase4.py::test_labels_arrive_from_both_sources_with_configured_delays FAILED [ 39%]
+tests/integration/test_phase4.py::test_analysts_only_review_queued_decisions FAILED [ 41%]
+tests/integration/test_phase4.py::test_analyst_throughput_bounded_by_capacity PASSED [ 43%]
+tests/integration/test_phase4.py::test_ground_truth_recorded PASSED      [ 45%]
+tests/integration/test_phase4.py::test_cohort_pending_falls_as_labels_mature FAILED [ 47%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-sre] PASSED [ 49%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-ml] PASSED [ 50%]
+tests/integration/test_phase4.py::test_every_panel_returns_data[tripwire-business] PASSED [ 52%]
+tests/integration/test_phase4.py::test_attack_annotation_on_all_dashboards PASSED [ 54%]
+tests/integration/test_phase5.py::test_scorer_reports_psi_for_every_monitored_feature PASSED [ 56%]
+tests/integration/test_phase5.py::test_retrainer_and_shadow_scorer_are_up PASSED [ 58%]
+tests/integration/test_phase5.py::test_arms_race_drift_retrain_shadow_promotion_recorded PASSED [ 60%]
+tests/integration/test_phase5.py::test_shadow_decisions_cover_the_same_txns PASSED [ 62%]
+tests/integration/test_phase5.py::test_redis_latency_falls_back_to_rules_within_budget PASSED [ 64%]
+tests/integration/test_phase5.py::test_paused_stream_processor_puts_scorer_in_stale_mode PASSED [ 66%]
+tests/integration/test_phase5.py::test_replay_writes_backtest_rows PASSED [ 68%]
+tests/integration/test_phase6.py::test_embedding_model_is_current PASSED [ 70%]
+tests/integration/test_phase6.py::test_pusher_keeps_up_with_live_traffic PASSED [ 72%]
+tests/integration/test_phase6.py::test_online_states_are_fresh_for_active_cards PASSED [ 74%]
+tests/integration/test_phase6.py::test_sequence_model_registered_with_its_embedding PASSED [ 76%]
+tests/integration/test_phase6.py::test_comparison_on_record_including_where_it_did_not_help PASSED [ 78%]
+tests/integration/test_phase6.py::test_adaptive_attacker_can_be_held_at_a_level PASSED [ 80%]
+tests/integration/test_phase7.py::test_demo_storyline_completed PASSED   [ 82%]
+tests/integration/test_phase7.py::test_demo_timings_are_an_override_only PASSED [ 84%]
+tests/integration/test_phase7.py::test_leak_experiment_on_record PASSED  [ 86%]
+tests/integration/test_phase7.py::test_bloom_filter_has_a_live_signal PASSED [ 88%]
+tests/integration/test_stack.py::test_kafka_topics_exist PASSED          [ 90%]
+tests/integration/test_stack.py::test_redis_has_bloom_and_hll PASSED     [ 92%]
+tests/integration/test_stack.py::test_postgres_migrated PASSED           [ 94%]
+tests/integration/test_stack.py::test_prometheus_targets_up PASSED       [ 96%]
+tests/integration/test_stack.py::test_probe_reports_all_dependencies_up PASSED [ 98%]
+tests/integration/test_stack.py::test_grafana_provisioned_and_annotations_round_trip PASSED [100%]
+
+=================================== FAILURES ===================================
+_________ test_labels_arrive_from_both_sources_with_configured_delays __________
+
+pg = <psycopg.Connection [IDLE] (host=localhost database=tripwire) at 0x7f8e79adcd10>
+cfg = Config(kafka=KafkaConfig(bootstrap='localhost:9094', default_partitions=6, topics={'transactions': TopicSpec(partition...s=900.0, api_port=8003, metrics_port=8000), embeddings=EmbeddingsConfig(flush_ms=1000, metrics_port=8000, lag_ms=1000))
+
+    def test_labels_arrive_from_both_sources_with_configured_delays(pg, cfg):
+        rows = {
+            r[0]: r[1:]
+            for r in pg.execute(
+                "SELECT source, count(*), min(extract(epoch FROM label_ts - txn_ts)),"
+                " max(extract(epoch FROM label_ts - txn_ts)) FROM labels"
+                " WHERE reason IS DISTINCT FROM 'test'"  # test_phase2's synthetic chargeback
+                " GROUP BY source"
+            )
+        }
+        assert set(rows) == {"chargeback", "analyst"}, rows
+        n, lo, hi = rows["chargeback"]
+        sim = cfg.simulator
+        day = sim.seconds_per_sim_day
+        assert n > 100
+>       assert lo >= sim.chargeback.min_days * day - 1 and hi <= sim.chargeback.max_days * day + 1
+E       AssertionError: assert (Decimal('2.001000') >= ((1.0 * 60.0) - 1))
+E        +  where 1.0 = ChargebackConfig(min_days=1.0, max_days=30.0, attack_prob={'card_testing': 0.6, 'account_takeover': 0.95, 'mule_ring': 0.9, 'adaptive': 0.7}, normal_prob=0.0003).min_days
+E        +    where ChargebackConfig(min_days=1.0, max_days=30.0, attack_prob={'card_testing': 0.6, 'account_takeover': 0.95, 'mule_ring': 0.9, 'adaptive': 0.7}, normal_prob=0.0003) = SimulatorConfig(seed=42, n_cards=300000, n_merchants=20000, tps=200.0, api_port=8001, metrics_port=8000, seconds_per_sim_day=60.0, normal_new_device_rate=0.03, chargeback=ChargebackConfig(min_days=1.0, max_days=30.0, attack_prob={'card_testing': 0.6, 'account_takeover': 0.95, 'mule_ring': 0.9, 'adaptive': 0.7}, normal_prob=0.0003)).chargeback
+
+tests/integration/test_phase4.py:52: AssertionError
+__________________ test_analysts_only_review_queued_decisions __________________
+
+pg = <psycopg.Connection [IDLE] (host=localhost database=tripwire) at 0x7f8e79adcd10>
+
+    def test_analysts_only_review_queued_decisions(pg):
+        """The queue is fed by REVIEW decisions. The decision log keeps a txn's first decision;
+        a scorer restart re-scores uncommitted txns (at-least-once) with fresher features, so
+        a txn first logged as ALLOW can be re-decided REVIEW and reach the queue. Rare.
+        Checked over the last hour: before Phase 5's txn-id fix, repeated ids joined verdicts
+        to other txns' decisions (results/phase5.md)."""
+        bad, total = one(
+            pg,
+            "SELECT count(*) FILTER (WHERE d.decision <> 'REVIEW'), count(*)"
+            " FROM labels l JOIN decisions d USING (txn_id) WHERE l.source = 'analyst'"
+            " AND l.label_ts > now() - interval '1 hour'",
+        )
+>       assert total > 0 and bad <= max(1, 0.01 * total), (bad, total)
+E       AssertionError: (2, 91)
+E       assert (91 > 0 and 2 <= 1)
+E        +  where 1 = max(1, (0.01 * 91))
+
+tests/integration/test_phase4.py:77: AssertionError
+__________________ test_cohort_pending_falls_as_labels_mature __________________
+
+pg = <psycopg.Connection [IDLE] (host=localhost database=tripwire) at 0x7f8e79adcd10>
+
+    def test_cohort_pending_falls_as_labels_mature(pg):
+        rows = pg.execute(
+            "SELECT cohort_start, flagged_pending_pct FROM cohort_metrics"
+            " WHERE flagged > 0 ORDER BY cohort_start, measured_at"
+        ).fetchall()
+        series: dict = {}
+        for cohort, pct in rows:
+            series.setdefault(cohort, []).append(float(pct))
+        multi = {c: s for c, s in series.items() if len(s) >= 2}
+        assert multi, "need a flagged cohort measured at least twice"
+        for c, s in multi.items():
+>           assert all(b <= a + 1e-6 for a, b in zip(s[:-1], s[1:], strict=True)), (
+                f"pending rose for {c}: {s}"
+            )
+E           AssertionError: pending rose for 2026-12-18 15:50:00+00:00: [73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 73.333336, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+E           assert False
+E            +  where False = all(<generator object test_cohort_pending_falls_as_labels_mature.<locals>.<genexpr> at 0x7f8eb6087140>)
+
+tests/integration/test_phase4.py:106: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_phase4.py::test_labels_arrive_from_both_sources_with_configured_delays
+FAILED tests/integration/test_phase4.py::test_analysts_only_review_queued_decisions
+FAILED tests/integration/test_phase4.py::test_cohort_pending_falls_as_labels_mature
+=========== 3 failed, 48 passed, 96 deselected in 451.35s (0:07:31) ============
+make: *** [Makefile:53: test-integration] Error 1
