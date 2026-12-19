@@ -161,6 +161,13 @@ One Python 3.11 image runs every service; each picks its entrypoint. All 15 cont
 
 ## Quick start
 
+Needs Docker (Compose v2), `make`, `git` and [uv](https://docs.astral.sh/uv/). The demo,
+tests and training scripts also run on the host, where LightGBM needs the OpenMP runtime: on
+Debian/Ubuntu (including WSL2), `sudo apt install -y libgomp1`. On Windows, run everything
+inside WSL2 with Docker Desktop's WSL integration on, and give WSL at least 12 GB of memory
+plus swap (`%UserProfile%\.wslconfig`: `[wsl2]`, `memory=12GB`, `swap=16GB`). With WSL's
+default 8 GB, the backfill in `make up` was killed for lack of memory (exit 137).
+
 ```bash
 make up            # builds the image, starts everything, waits until healthy
 ```
