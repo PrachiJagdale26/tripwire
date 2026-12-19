@@ -5,6 +5,9 @@ a streaming scoring system (Kafka → Feast/Redis → LightGBM + SHAP). The syst
 explains, degrades gracefully when its dependencies fail, and adapts when an attacker learns
 to evade it, all visible in Grafana.
 
+**Project site, with a replay of a real run:** https://prachijagdale26.github.io/tripwire/
+(built from [`docs/`](docs); the replay data comes from `scripts/build_site_data.py`).
+
 **Status: all seven phases complete.** [PLAN.md](PLAN.md) has the phase plan and the
 decisions (D1–D13). [`results/`](results) holds the run logs behind every number in this
 README: `phase1.md` … `phase7.md`, plus the raw JSON and logs they cite.

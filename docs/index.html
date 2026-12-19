@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tripwire · real-time fraud detection, attacked live</title>
+<meta name="description" content="A streaming fraud-detection system that an adaptive attacker fights live: it detects, drifts, retrains, shadow-tests and recovers on its own. Replay of a real run, with measured results.">
+<style>
+:root{
+  --bg:#0f1215;--panel:#171b20;--panel2:#1d2228;--line:#2b323a;--ink:#eef1f4;--mute:#97a3ae;--dim:#6b7681;
+  --red:#ef3b2d;--amber:#f5a524;--yel:#ffd23f;--green:#3fb950;--blue:#58a6ff;--violet:#b392f0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--blue)}
+h1,h2,h3{line-height:1.15;margin:0}
+h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.2vw,36px);letter-spacing:-.01em;margin-bottom:10px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:72ch}
+code{font:14px var(--mono);background:#0a0c0e;border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+section{padding:64px 0;border-top:1px solid var(--line)}
+.lede{color:var(--mute);font-size:18px}
+.src{font-size:13px;color:var(--dim);margin-top:10px}
+.src a{color:var(--mute)}
+
+nav{position:sticky;top:0;z-index:10;background:rgba(15,18,21,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:56px}
+nav b{display:flex;align-items:center;gap:8px;white-space:nowrap}
+nav b i{width:10px;height:10px;border-radius:50%;background:var(--red)}
+nav .links{display:flex;gap:18px;overflow-x:auto;font-size:14px;flex:1}
+nav .links a{flex:none;color:var(--mute);text-decoration:none;white-space:nowrap}
+nav .links a:hover{color:var(--ink)}
+nav .gh{font-size:14px;white-space:nowrap;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--ink);text-decoration:none}
+
+header{padding:64px 0 40px}
+header .lede{margin-top:18px;font-size:19px;max-width:66ch}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;background:var(--panel)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:36px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stat b{display:block;font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stat span{color:var(--mute);font-size:14px}
+
+/* replay */
+.replay{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:22px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar button{font:600 15px system-ui,sans-serif;min-height:40px;min-width:44px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.bar button:hover{border-color:var(--mute)}
+.bar button:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.bar button[aria-pressed=true]{background:var(--ink);color:#111}
+.bar .clock{font:600 22px var(--mono);font-variant-numeric:tabular-nums;min-width:5ch}
+.bar input[type=range]{flex:1;min-width:160px;accent-color:var(--red)}
+.speeds{display:flex;gap:6px}
+.acts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:16px 0 12px}
+.acts button{all:unset;cursor:pointer;border-top:3px solid var(--line);padding:8px 4px 0;font-size:13px;color:var(--dim);line-height:1.3}
+.acts button b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.acts button.done{border-color:var(--mute);color:var(--mute)}
+.acts button.on{border-color:var(--red);color:var(--ink)}
+.acts button:focus-visible{outline:2px solid var(--yel)}
+@media(max-width:720px){.acts{grid-template-columns:repeat(3,1fr)}}
+.narr{background:#0c0f12;border:1px solid var(--line);border-left:3px solid var(--red);border-radius:8px;padding:12px 14px;min-height:76px}
+.narr h3{font-size:16px;margin-bottom:4px}
+.narr p{margin:0;color:var(--mute);font-size:15px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:12px 0}
+.read div{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.read small{display:block;color:var(--mute);font-size:12px}
+.read b{font:600 19px var(--mono);font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.chart{background:#0c0f12;border:1px solid var(--line);border-radius:10px;padding:10px 10px 6px}
+.chart h4{margin:0 0 2px;font-size:13px;font-weight:600;color:var(--mute)}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart svg text{font:11px system-ui,sans-serif;fill:var(--dim)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:4px 2px 0}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.small{display:grid;gap:12px}
+.feed{margin-top:12px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.feed td{font-family:var(--mono);font-size:13px}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font:600 12px system-ui,sans-serif}
+.pill.BLOCK{background:var(--red);color:#fff}.pill.ALLOW{background:#2c3440;color:var(--mute)}.pill.REVIEW{background:var(--yel);color:#111}
+.kind-adaptive{color:#ff8a80}.kind-card_testing{color:var(--amber)}.kind-normal{color:var(--dim)}
+
+/* content */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card p{color:var(--mute);font-size:15px}
+.arch{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:22px;overflow-x:auto}
+.arch svg{display:block;min-width:820px;width:100%;height:auto}
+.arch text{font-family:system-ui,sans-serif}
+.tbl{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto;margin-top:14px}
+.tbl td,.tbl th{padding:9px 12px}
+.hl{color:var(--ink);font-weight:700}
+.bad{color:#ff8a80;font-weight:700}
+.good{color:var(--green);font-weight:700}
+ol.broke{padding-left:20px;max-width:80ch}
+ol.broke li{margin-bottom:14px;color:var(--mute)}
+ol.broke b{color:var(--ink)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:22px}
+.shots figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.shots img{display:block;width:100%;height:320px;object-fit:cover;object-position:top}
+.shots figcaption{padding:10px 14px;font-size:14px;color:var(--mute)}
+pre{background:#0a0c0e;border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;font:14px/1.6 var(--mono);margin:10px 0}
+footer{padding:36px 0 60px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
+.note{font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <b><i></i>Tripwire</b>
+  <div class="links">
+    <a href="#replay">Replay</a><a href="#how">How it works</a><a href="#results">Results</a><a href="#broke">What broke</a><a href="#dashboards">Dashboards</a><a href="#run">Run it</a>
+  </div>
+  <a class="gh" href="https://github.com/PrachiJagdale26/tripwire">GitHub ↗</a>
+</div></nav>
+
+<header><div class="wrap">
+  <h1>Real-time fraud detection,<br>attacked live</h1>
+  <p class="lede">Tripwire scores card payments in a few milliseconds each while an adaptive attacker tries to get past it. When the attacker learns to evade the model, the system notices that its traffic has drifted, retrains on late-arriving fraud reports, tests the new model in shadow, and promotes it. No one steps in. Everything runs on one machine with Docker Compose, and every number on this page comes from a recorded run.</p>
+  <div class="cta">
+    <a class="btn primary" href="#replay">Watch a real run</a>
+    <a class="btn" href="https://github.com/PrachiJagdale26/tripwire">Code on GitHub</a>
+    <a class="btn" href="https://github.com/PrachiJagdale26/tripwire#readme">Full write-up</a>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<section id="replay"><div class="wrap">
+  <h2>Replay of a real run</h2>
+  <p class="lede">This is not a simulation in your browser. It plays back one recorded <code>make demo</code> run (<span id="started"></span>), 10-second buckets read from the decision log and Prometheus. Press play, or click an act.</p>
+
+  <div class="replay">
+    <div class="bar">
+      <button id="play" aria-label="Play">▶ Play</button>
+      <span class="clock" id="clock">00:00</span>
+      <input type="range" id="scrub" min="0" max="614" step="1" value="0" aria-label="Position in the run">
+      <div class="speeds" role="group" aria-label="Playback speed">
+        <button data-s="10" aria-pressed="false">10×</button>
+        <button data-s="30" aria-pressed="true">30×</button>
+        <button data-s="60" aria-pressed="false">60×</button>
+      </div>
+    </div>
+    <div class="acts" id="acts"></div>
+    <div class="narr" aria-live="polite"><h3 id="nt"></h3><p id="nd"></p></div>
+    <div class="read">
+      <div><small>Payments scored /s</small><b id="r-tps">–</b></div>
+      <div><small>Attack caught (last 10 s)</small><b id="r-caught">–</b></div>
+      <div><small>Attacker evasion level</small><b id="r-level">–</b></div>
+      <div><small>Drift (PSI, txn_count_10m)</small><b id="r-psi">–</b></div>
+      <div><small>Retrainer</small><b id="r-state">–</b></div>
+      <div><small>Serving model</small><b id="r-model" style="font-size:14px">–</b></div>
+    </div>
+    <div class="grid2">
+      <div class="chart">
+        <h4>Attack traffic caught (blocked or sent to review), % per 10 s</h4>
+        <svg id="c-main" viewBox="0 0 640 420" role="img" aria-label="Percent of attack traffic caught over the run"></svg>
+        <div class="legend"><span><i style="background:var(--amber)"></i>card testing</span><span><i style="background:var(--red)"></i>adaptive attacker</span><span><i style="background:var(--green)"></i>normal txns blocked</span><span style="color:var(--dim)">dashed lines: events</span></div>
+      </div>
+      <div class="small">
+        <div class="chart">
+          <h4>Drift: PSI of live traffic vs the model's first minute</h4>
+          <svg id="c-psi" viewBox="0 0 400 130" role="img" aria-label="PSI over the run"></svg>
+          <div class="legend"><span><i style="background:var(--yel)"></i>txn_count_10m</span><span><i style="background:var(--violet)"></i>distinct_merchants_1h</span><span><i style="background:var(--dim)"></i>alert at 0.2</span></div>
+        </div>
+        <div class="chart">
+          <h4>Attacker level and retrainer state</h4>
+          <svg id="c-state" viewBox="0 0 400 110" role="img" aria-label="Attacker level and retrainer state"></svg>
+          <div class="legend"><span><i style="background:var(--red)"></i>attacker level</span><span><i style="background:#7d8590"></i>waiting for labels</span><span><i style="background:var(--blue)"></i>training</span><span><i style="background:var(--violet)"></i>shadow</span></div>
+        </div>
+        <div class="chart">
+          <h4>Scoring latency p99 (ms), SLA 50 ms</h4>
+          <svg id="c-lat" viewBox="0 0 400 110" role="img" aria-label="p99 scoring latency"></svg>
+        </div>
+      </div>
+    </div>
+    <div class="feed">
+      <table><thead><tr><th>t</th><th>Traffic</th><th>Card</th><th>Device</th><th class="num">Amount</th><th class="num">Score</th><th>Decision</th><th>Top reasons (SHAP)</th><th class="num">Latency</th></tr></thead><tbody id="feed"></tbody></table>
+      <p class="note" style="margin-top:8px">Real decisions sampled from the run's decision log, two per 10 s for attack and normal traffic. "Traffic" is the simulator's ground truth, which the model never sees. SHAP reasons are computed only for flagged payments, which keeps them inside the latency budget. Watch the adaptive attacker at level 2: its payments score around 0.89–0.95, just under the champion's 0.9507 block threshold, so they are allowed.</p>
+    </div>
+  </div>
+  <p class="src" id="src"></p>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="lede">Kafka carries every event. The model never sees the truth directly: like a bank, it learns about fraud only from chargebacks that arrive minutes to days later and from a limited number of analyst reviews.</p>
+  <div class="arch"><svg id="arch" viewBox="0 0 1160 440" role="img" aria-label="Architecture diagram"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b7681"/></marker></defs></svg></div>
+  <div class="cols">
+    <div class="card"><h3>Features in milliseconds</h3><p>A stream processor keeps per-card and per-device windows in Redis: sorted sets for exact sliding counts, HyperLogLog for distinct merchants, sets for cards per device, a RedisBloom filter of devices tied to confirmed fraud. Feast serves them to the scorer in a single batched read.</p></div>
+    <div class="card"><h3>Decisions priced in dollars</h3><p>LightGBM, trained on point-in-time-correct data, split by time and weighted by amount, with monotone constraints on velocity. The thresholds minimise fraud dollars missed plus review cost, within analyst capacity. Each decision carries its top-3 SHAP reasons.</p></div>
+    <div class="card"><h3>A loop that closes itself</h3><p>The scorer measures PSI drift against its own first minutes live. When an alert fires, the retrainer waits for labels to mature, trains a challenger, runs it in shadow on live traffic, and promotes it only if it wins on net dollars from final labels.</p></div>
+    <div class="card"><h3>Fails safe</h3><p>If feature reads blow their latency budget or the features go stale, a circuit breaker drops to rules built from in-process state, and tags the decision <code>degraded</code>. <code>make chaos</code> injects Redis latency and pauses the stream processor to prove it.</p></div>
+  </div>
+</div></section>
+
+<section id="results"><div class="wrap">
+  <h2>Measured results</h2>
+  <p class="lede">On one 4-vCPU container, every service on one host. The attacks are simulated and built to be separable, so the informative numbers are where the system struggles, not where it scores 99 %.</p>
+
+  <h3 style="margin-top:28px">Scoring latency: SLA p99 under 50 ms</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Load</th><th class="num">p50</th><th class="num">p95</th><th class="num">p99</th><th class="num">Feast fetch p99</th></tr></thead>
+    <tbody>
+      <tr><td>200 TPS</td><td class="num">6.1 ms</td><td class="num">8.3 ms</td><td class="num hl">10.8 ms</td><td class="num">5.9 ms</td></tr>
+      <tr><td>500 TPS</td><td class="num">7.8 ms</td><td class="num">11.5 ms</td><td class="num hl">14.7 ms</td><td class="num">9.3 ms</td></tr>
+      <tr><td>1000 TPS</td><td class="num">11.3 ms</td><td class="num">14.8 ms</td><td class="num hl">18.6 ms</td><td class="num">14.0 ms</td></tr>
+    </tbody></table></div>
+  <p class="src">Kafka read → decision, 150 s per level (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/results/phase3-loadtest.json">results/phase3-loadtest.json</a>). Over budget once: <span class="bad">61.4 ms</span> during a 10 s spike while recovering from Redis chaos (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/results/phase5-chaos.json">phase5-chaos.json</a>).</p>
+
+  <h3 style="margin-top:36px">The arms race</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Run</th><th>Attacker evades</th><th>Shadow: labelled frauds caught, champion vs challenger</th><th>Adaptive caught, before → after promotion</th><th>Normal blocked after</th></tr></thead>
+    <tbody id="races"></tbody></table></div>
+  <p class="src">Demo runs use compressed clocks: chargebacks in 2–60 s and a 2-minute shadow (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/docker-compose.demo.yml">docker-compose.demo.yml</a>). At normal timings (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/results/phase5.md">phase5.md</a>): the champion fell to under 1 %, drift fired 7 minutes after launch, and the challenger caught 98.1 % in a 35-minute shadow while flagging 10 of 598,653 normal txns.</p>
+
+  <h3 style="margin-top:36px">The leak experiment: the model that looks best on paper is the worst live</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Features read at</th><th class="num">Offline net $/h</th><th class="num">Online net $/h</th><th class="num">Gap</th><th>Account takeover caught, off → on</th></tr></thead>
+    <tbody>
+      <tr><td>txn − 1 ms (correct)</td><td class="num">1,178,806</td><td class="num">1,178,806</td><td class="num">0</td><td>98.8 → 98.8 %</td></tr>
+      <tr><td>txn time (counts itself)</td><td class="num">1,179,835</td><td class="num">1,171,509</td><td class="num">−8,326</td><td>99.4 → 95.6 %</td></tr>
+      <tr><td>end of the hour</td><td class="num">1,163,909</td><td class="num">766,581</td><td class="num bad">−34 %</td><td>91.8 → 67.7 %</td></tr>
+      <tr><td>+ "device has a chargeback", as of training</td><td class="num hl">1,180,130</td><td class="num">622,149</td><td class="num bad">−47 %</td><td class="bad">100 → 20.1 %</td></tr>
+    </tbody></table></div>
+  <p class="src">Same transactions, labels and threshold search; only the time the features are read at changes (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/notebooks/leak_experiment.ipynb">notebooks/leak_experiment.ipynb</a>). This is why the Bloom filter is a live signal, never a training feature.</p>
+
+  <h3 style="margin-top:36px">Sequence embeddings: an honest negative</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Comparison</th><th class="num">Velocity features</th><th class="num">+ GRU card embeddings</th></tr></thead>
+    <tbody>
+      <tr><td>Account takeover, test hour</td><td class="num">98.75 %</td><td class="num">98.75 %</td></tr>
+      <tr><td>Live A/B, adaptive level 3, caught</td><td class="num hl">53.5 %</td><td class="num">43.9 %</td></tr>
+      <tr><td>Level 4 (replays the victim's own device)</td><td class="num">0 %</td><td class="num">0 %</td></tr>
+      <tr><td>Scoring p99</td><td class="num hl">24.4 ms</td><td class="num">33.6 ms</td></tr>
+    </tbody></table></div>
+  <p class="src">The spec expected embeddings to win on account takeover. They didn't, so the sequence model is not the champion (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/results/phase6.md">phase6.md</a>).</p>
+
+  <h3 style="margin-top:36px">Labels arrive late, and label-based metrics mislead</h3>
+  <p style="color:var(--mute)">For the largest flagged cohort, precision measured from labels read <span class="hl">1.000</span> while labels were pending and dropped to <span class="bad">0.603</span> at maturity, while true precision stayed 1.000: 40 % of card testing never gets a chargeback. That's why every precision on the dashboards sits next to its "% still pending" (<a href="https://github.com/PrachiJagdale26/tripwire/blob/main/results/phase7-phase4-remeasure.txt">phase7-phase4-remeasure.txt</a>).</p>
+</div></section>
+
+<section id="broke"><div class="wrap">
+  <h2>What broke, and how it was fixed</h2>
+  <p class="lede">The bugs that changed the design or the numbers. All thirteen are in the README.</p>
+  <ol class="broke">
+    <li><b>A 30-day TTL on a first-seen fact.</b> Offline, old devices read as new; online, Redis said "seen". 9 % of normal training rows looked like new devices against a real 3 %. Fixing it lifted level-3 catch from 53.3 % to 73.8 % with 7× fewer false flags. Found because an offline replay caught 22 % of a window the live scorer caught 0 % of.</li>
+    <li><b>Repeated transaction ids, 19 % of all txns.</b> The simulator replayed the previous run's ids after every restart, and the decision log dropped the repeats silently. Fixed with fresh entropy per run; two measurement sets were re-taken.</li>
+    <li><b>Feast's offline join was OOM-killed during retraining.</b> Memory grew with rows per key squared, and attacks concentrate rows on a few devices. Replaced by a purpose-built point-in-time join.</li>
+    <li><b>Live chargebacks never reached training.</b> One column name differed between backfill and live label files; the first challenger trained on 81 positives instead of 3,093 and caught 0.2 % in shadow.</li>
+    <li><b>Drift fired with no attack running.</b> PSI against the training hour was 0.69 attack-free. Drift now compares against the model's first minutes live: attack-free PSI ≤ 0.005.</li>
+    <li><b>SHAP on every transaction nearly used the whole budget.</b> 24.9 ms of a 49.5 ms p99 at 1000 TPS. Explaining only flagged txns brought p99 to 18.6 ms.</li>
+  </ol>
+</div></section>
+
+<section id="dashboards"><div class="wrap">
+  <h2>Dashboards</h2>
+  <p class="lede">Three Grafana dashboards, provisioned as code, sharing one timeline of annotations: attack launches, model deploys, chaos and drift alerts.</p>
+  <div class="shots">
+    <figure><a href="img/ml-dashboard-demo.png"><img src="img/ml-dashboard-demo.png" alt="ML dashboard during the replayed demo run" loading="lazy"></a><figcaption><b>ML</b>: the replayed run. Drift, retrain, shadow, promotion, label cohorts.</figcaption></figure>
+    <figure><a href="img/sre-dashboard.png"><img src="img/sre-dashboard.png" alt="SRE dashboard" loading="lazy"></a><figcaption><b>SRE</b>: per-stage latency, consumer lag, error budget, degraded mode.</figcaption></figure>
+    <figure><a href="img/business-dashboard.png"><img src="img/business-dashboard.png" alt="Business dashboard" loading="lazy"></a><figcaption><b>Business</b>: fraud dollars prevented, false-positive cost, analyst queue.</figcaption></figure>
+  </div>
+</div></section>
+
+<section id="run"><div class="wrap">
+  <h2>Run it yourself</h2>
+  <p class="lede">Needs Docker with Compose v2, <code>make</code>, <code>git</code>, <a href="https://docs.astral.sh/uv/">uv</a>, and about 12 GB of memory for Docker. On Windows, use WSL2 with Docker Desktop's WSL integration on.</p>
+<pre>git clone https://github.com/PrachiJagdale26/tripwire.git
+cd tripwire
+make up      # build, 30-day backfill, every service healthy (~9 min the first time)
+make demo    # the six-act storyline, ~10-12 min; watch http://localhost:3000</pre>
+  <p class="note">On Ubuntu or WSL, the demo also needs <code>sudo apt install -y libgomp1</code>. Details and every other command are in the <a href="https://github.com/PrachiJagdale26/tripwire#quick-start">README</a>.</p>
+</div></section>
+
+<footer><div class="wrap">
+  Tripwire by <a href="https://github.com/PrachiJagdale26">PrachiJagdale26</a>. Python 3.11 · Kafka (KRaft) · Feast · Redis Stack · LightGBM + SHAP · PyTorch · FastAPI · Postgres · Prometheus · Grafana · Docker Compose. All traffic and fraud is simulated.
+</div></footer>
+
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => n.toLocaleString('en-US');
+const mmss = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const GH = 'https://github.com/PrachiJagdale26/tripwire/blob/main/';
+
+/* ---------- architecture ---------- */
+{
+  const svg = $('arch');
+  const node = (x, y, w, h, label, sub, kind) => {
+    const f = {svc:'#1d2228', topic:'#2a1513', store:'#dfe4e9', obs:'#2a2817'}[kind];
+    const s = {svc:'#47515b', topic:'#ef3b2d', store:'#dfe4e9', obs:'#ffd23f'}[kind];
+    const ink = kind === 'store' ? '#111' : '#eef1f4';
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${kind === 'topic' ? h / 2 : 8}" fill="${f}" stroke="${s}"/>
+      <text x="${x + w / 2}" y="${y + (sub ? h / 2 - 3 : h / 2 + 5)}" text-anchor="middle" font-size="14" font-weight="600" fill="${ink}">${label}</text>
+      ${sub ? `<text x="${x + w / 2}" y="${y + h / 2 + 14}" text-anchor="middle" font-size="12" fill="${kind === 'store' ? '#3a434b' : '#97a3ae'}">${sub}</text>` : ''}`;
+  };
+  const ar = (x1, y1, x2, y2, d) => `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#56606a" stroke-width="1.4" fill="none" marker-end="url(#ah)" ${d ? 'stroke-dasharray="4 4"' : ''}/>`;
+  svg.insertAdjacentHTML('beforeend', [
+    node(20, 40, 150, 54, 'simulator', 'cards + red team', 'svc'),
+    node(225, 20, 150, 32, 'transactions', '', 'topic'),
+    node(225, 70, 150, 32, 'attacks', '', 'topic'),
+    node(225, 120, 150, 32, 'chargebacks', '', 'topic'),
+    node(430, 20, 180, 54, 'stream processor', 'windows → Redis, Feast', 'svc'),
+    node(430, 100, 180, 54, 'scorer', 'Feast → LightGBM → SHAP', 'svc'),
+    node(430, 180, 180, 54, 'shadow scorer', 'challenger, never acts', 'svc'),
+    node(670, 20, 160, 54, 'Redis Stack', 'online store + fp:*', 'store'),
+    node(670, 108, 160, 32, 'decisions', '', 'topic'),
+    node(670, 170, 160, 54, 'Parquet', 'offline store', 'store'),
+    node(890, 100, 170, 54, 'analyst sim', 'capacity-limited', 'svc'),
+    node(890, 180, 170, 54, 'label joiner', 'cohorts, maturity', 'svc'),
+    node(430, 290, 180, 54, 'retrainer', 'drift → train → shadow', 'svc'),
+    node(670, 290, 160, 54, 'Postgres', 'decisions + labels', 'store'),
+    node(890, 290, 170, 54, 'Prometheus', 'alerts', 'obs'),
+    node(890, 360, 170, 46, 'Grafana', '3 dashboards', 'obs'),
+    node(20, 290, 150, 54, 'chaos', 'latency, pauses', 'obs'),
+    ar(170, 58, 223, 36), ar(170, 70, 223, 86), ar(170, 82, 223, 136),
+    ar(375, 36, 428, 44), ar(375, 40, 428, 118), ar(375, 44, 428, 200),
+    ar(610, 44, 668, 46), ar(610, 64, 668, 190),
+    ar(668, 62, 612, 116, 1), ar(610, 125, 668, 124), ar(830, 124, 888, 126),
+    ar(975, 154, 975, 178), ar(975, 234, 832, 300),
+    ar(610, 210, 668, 300, 1), ar(750, 290, 612, 318, 1), ar(520, 290, 520, 236),
+    ar(975, 344, 975, 358),
+    // routed around the boxes: chargebacks → label joiner, chaos → stream processor / Redis
+    '<path d="M300 152 V262 H870 V214 H886" stroke="#56606a" stroke-width="1.4" fill="none" stroke-dasharray="4 4" marker-end="url(#ah)"/>',
+    '<path d="M170 317 H400 V58 H427" stroke="#8a7a2a" stroke-width="1.4" fill="none" stroke-dasharray="4 4" marker-end="url(#ah)"/>',
+  ].join(''));
+  svg.insertAdjacentHTML('beforeend', '<text x="20" y="432" font-size="12" fill="#6b7681">Red pills are Kafka topics. The attacks topic reaches only the ground-truth table used for evaluation; the model learns from chargebacks and analyst reviews.</text>');
+}
+
+/* ---------- data ---------- */
+let D;
+try { D = await (await fetch('data/replay.json')).json(); }
+catch (e) { $('nt').textContent = 'Could not load the run data.'; return; }
+const acts = D.acts;
+const A = i => acts[i - 1];
+const END = D.duration_s;
+const S = D.series;
+const at = t => S[Math.min(S.length - 1, Math.max(0, Math.floor(t / D.step_s)))];
+const firstWhere = k => (S.find(s => s[k]) || {}).t;
+const pendingT = firstWhere('pending'), firingT = firstWhere('alert');
+const evt = Object.fromEntries(D.events.map(e => [e.event, e]));
+const promoT = evt.promoted ? evt.promoted.t : A(6).t_s;
+const challT = evt.challenger ? evt.challenger.t : null;
+const a5 = A(5).evaluation;
+{ const d = new Date(D.started); $('started').textContent = `${d.getUTCDate()} ${d.toLocaleString('en-GB', {month: 'short', timeZone: 'UTC'})} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`; }
+$('src').innerHTML = `Source: <a href="${GH}${D.source}">${esc(D.source)}</a> and <a href="${GH}results/demo-2026-12-19-run.log">the narrated run log</a>; series exported by <a href="${GH}scripts/build_site_data.py">scripts/build_site_data.py</a>.`;
+
+/* ---------- hero stats ---------- */
+$('stats').innerHTML = [
+  ['10.8 ms', 'p99 scoring latency at 200 TPS (18.6 ms at 1000)'],
+  [`${A(6).caught_before_pct.toFixed(1)} % → ${A(6).caught_after_pct.toFixed(0)} %`, 'adaptive attacker caught, before → after the automatic retrain'],
+  [`${a5.challenger_fraud_caught} of ${a5.labelled_fraud}`, `labelled frauds the challenger caught in shadow, vs ${a5.champion_fraud_caught} for the champion`],
+  [`${mmss(END).replace(':', ' min ')} s`, "the whole loop, attack to recovery, on the demo's compressed label clocks"],
+].map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+
+/* ---------- arms race table ---------- */
+const runs = [
+  ['Today (replayed above)', '0 % caught at level 2', `${a5.champion_fraud_caught} vs <b class="good">${a5.challenger_fraud_caught}</b> of ${a5.labelled_fraud}`, `${A(6).caught_before_pct.toFixed(1)} → <b class="good">${A(6).caught_after_pct.toFixed(0)} %</b>`, `${A(6).normal_after.blocked_pct.toFixed(3)} % of ${fmt(A(6).normal_after.txns)}`, 'results/demo-2026-12-19T140318Z.json'],
+  ['From wiped volumes', '0.0 % at level 2', '0 vs <b class="good">609</b> of 610', '0.0 → <b class="good">100 %</b>', '0.025 % of 11,967', 'results/demo-2026-12-18T173338Z.json'],
+  ['Run 4', '4.0 % at level 2', '36 vs <b class="good">563</b> of 568', '5.7 → <b class="good">99.9 %</b>', '0.000 % of 12,009', 'results/phase7-demo-run4.log'],
+  ['Run 2 (30 s label wait)', '4.8 % at level 2', '22 vs <b>282</b> of 372', '5.3 → <b class="bad">79.6 %</b>', '0.041 % of 12,157', 'results/phase7-demo-run2.log'],
+];
+$('races').innerHTML = runs.map(r => `<tr><td><a href="${GH}${r[5]}">${r[0]}</a></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+
+/* ---------- acts ---------- */
+const actText = [
+  ['Normal traffic', `Cardholders spend at 200 payments a second. The scorer, serving a model trained only on history, collects a one-minute drift baseline. ${fmt(A(1).normal.txns)} payments scored, ${A(1).normal.blocked_pct.toFixed(3)} % blocked.`],
+  ['Card testing → detected', `A fraudster runs 40 stolen cards through tiny charges, 25 a second for 45 s. Velocity features give it away: ${A(2).caught_pct.toFixed(1)} % of ${fmt(A(2).txns)} caught. RedisBloom saw ${fmt(A(2).bloom_hits)} payments from devices already tied to confirmed fraud, against ${A(2).bloom_hits_normal_before} in the minute before.`],
+  ['The attacker adapts', 'An adaptive attacker drops one signal each time 30 % of its payments are caught: it slows down, then changes its amounts. It reaches level 2 within a minute, and the champion\'s catch rate falls from 89 % to 0 %.'],
+  ['Drift alert', `Live traffic no longer looks like the model's baseline. PSI on txn_count_10m reaches ${A(4).psi_top.txn_count_10m.toFixed(2)}; the alert has been pending since ${mmss(A(4).alert_since_s.pending)} and fires at ${mmss(A(4).alert_since_s.firing)}. It went pending during card testing: drift says traffic changed, not why.`],
+  ['Retrain → shadow → promote', `The retrainer waits 90 s for chargebacks to mature, trains a challenger on history plus the last 10 minutes, and runs it in shadow for 2 minutes. On final labels it caught ${a5.challenger_fraud_caught} of ${a5.labelled_fraud} frauds, the champion ${a5.champion_fraud_caught}: +$${fmt(Math.round(a5.challenger_net_usd - a5.champion_net_usd))} net. Promoted.`],
+  ['Recovery', `The new champion serves the same attacker, still at level 2: caught ${A(6).caught_before_pct.toFixed(1)} % before promotion, ${A(6).caught_after_pct.toFixed(0)} % after (${fmt(A(6).txns_after)} payments). Normal payments blocked: ${A(6).normal_after.blocked_pct.toFixed(3)} %.`],
+];
+const actStart = i => i === 0 ? 0 : A(i + 1).t_s;
+const actOf = t => { let k = 0; for (let i = 0; i < 6; i++) if (t >= actStart(i)) k = i; return k; };
+$('acts').innerHTML = actText.map((a, i) => `<button data-i="${i}"><b>Act ${i + 1}</b>${a[0]}</button>`).join('');
+// the demo reads act 4 the moment it starts act 5; show act 4 from the alert firing
+const actFor = t => {
+  const k = actOf(t);
+  if (k === 2 && firingT && t >= firingT) return 3;
+  if (k === 4 && t < A(5).t_s + 5) return 3;
+  return k;
+};
+
+/* ---------- charts ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function frame(svg, w, h, pad, ymax, yticks, fmtY) {
+  const g = { w, h, pad, ymax, x: t => pad.l + (w - pad.l - pad.r) * t / END, y: v => pad.t + (h - pad.t - pad.b) * (1 - Math.min(v, ymax) / ymax) };
+  let s = '';
+  for (const v of yticks) s += `<line x1="${pad.l}" x2="${w - pad.r}" y1="${g.y(v)}" y2="${g.y(v)}" stroke="#222930"/><text x="${pad.l - 6}" y="${g.y(v) + 4}" text-anchor="end">${fmtY(v)}</text>`;
+  for (let m = 0; m <= END; m += 120) s += `<text x="${g.x(m)}" y="${h - 4}" text-anchor="middle">${mmss(m)}</text>`;
+  svg.innerHTML = s;
+  svg.insertAdjacentHTML('beforeend', '<g class="marks"></g><g class="data"></g><line class="head" stroke="#eef1f4" stroke-opacity=".5" stroke-width="1"/>');
+  g.svg = svg;
+  return g;
+}
+function marks(g, list) {
+  g.svg.querySelector('.marks').innerHTML = list.filter(m => m.t != null).map(m =>
+    `<line x1="${g.x(m.t)}" x2="${g.x(m.t)}" y1="${m.label ? 2 + (m.row || 0) * 14 : g.pad.t}" y2="${g.h - g.pad.b}" stroke="${m.c}" stroke-dasharray="3 4" stroke-opacity=".8"/>` +
+    (m.label ? `<text x="${g.x(m.t) + 4}" y="${12 + (m.row || 0) * 14}" style="fill:${m.c}">${m.label}</text>` : '')).join('');
+}
+function line(g, pts, color, width = 2) {
+  if (pts.length < 2) return '';
+  let d = '', pen = false;
+  for (const p of pts) { if (p == null) { pen = false; continue; } d += `${pen ? 'L' : 'M'}${g.x(p[0]).toFixed(1)} ${g.y(p[1]).toFixed(1)}`; pen = true; }
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round"/>`;
+}
+const gMain = frame($('c-main'), 640, 420, {l: 40, r: 10, t: 64, b: 20}, 100, [0, 25, 50, 75, 100], v => v + '%');
+const gPsi = frame($('c-psi'), 400, 130, {l: 34, r: 8, t: 6, b: 18}, 1, [0, .2, .5, 1], v => v);
+const gState = frame($('c-state'), 400, 110, {l: 34, r: 8, t: 6, b: 18}, 4, [0, 1, 2, 3, 4], v => v);
+const gLat = frame($('c-lat'), 400, 110, {l: 34, r: 8, t: 6, b: 18}, 60, [0, 25, 50], v => v);
+const M = [
+  {t: A(2).t_s, c: 'var(--amber)', label: 'card testing', row: 0},
+  {t: A(3).t_s, c: 'var(--red)', label: 'adaptive', row: 1},
+  {t: pendingT, c: 'var(--yel)', label: 'drift pending', row: 2},
+  {t: firingT, c: 'var(--yel)', label: 'drift firing', row: 3},
+  {t: challT, c: 'var(--blue)', label: 'challenger', row: 0},
+  {t: promoT, c: 'var(--green)', label: 'promoted', row: 1},
+];
+marks(gMain, M); marks(gPsi, M.map(m => ({...m, label: ''}))); marks(gState, M.map(m => ({...m, label: ''}))); marks(gLat, []);
+gPsi.svg.querySelector('.marks').insertAdjacentHTML('beforeend', `<line x1="${gPsi.pad.l}" x2="${400 - gPsi.pad.r}" y1="${gPsi.y(.2)}" y2="${gPsi.y(.2)}" stroke="#97a3ae" stroke-dasharray="6 3"/>`);
+gLat.svg.querySelector('.marks').innerHTML = `<line x1="${gLat.pad.l}" x2="${400 - gLat.pad.r}" y1="${gLat.y(50)}" y2="${gLat.y(50)}" stroke="var(--red)" stroke-dasharray="6 3"/>`;
+
+const pct = (s, k) => s[k] && s[k].n >= 5 ? 100 * s[k].caught / s[k].n : null;
+function draw(t) {
+  const upto = S.filter(s => s.t + D.step_s / 2 <= t || s.t === 0);
+  const ser = (f) => upto.map(s => { const v = f(s); return v == null ? null : [s.t + D.step_s / 2, v]; });
+  gMain.svg.querySelector('.data').innerHTML =
+    line(gMain, ser(s => pct(s, 'card_testing')), 'var(--amber)', 2.5) +
+    line(gMain, ser(s => pct(s, 'adaptive')), 'var(--red)', 2.5) +
+    line(gMain, ser(s => pct(s, 'normal')), 'var(--green)', 1.5);
+  gPsi.svg.querySelector('.data').innerHTML =
+    line(gPsi, ser(s => s.psi_txn_count_10m), 'var(--yel)') +
+    line(gPsi, ser(s => s.psi_distinct_merchants_1h), 'var(--violet)', 1.5);
+  const band = (k, c, lvl) => upto.filter(s => s[k]).map(s => `<rect x="${gState.x(s.t)}" y="${gState.y(lvl)}" width="${gState.x(D.step_s) - gState.x(0) + .5}" height="${gState.y(0) - gState.y(lvl)}" fill="${c}" fill-opacity=".35"/>`).join('');
+  gState.svg.querySelector('.data').innerHTML = band('waiting', '#7d8590', 1) + band('training', 'var(--blue)', 2) + band('shadow', 'var(--violet)', 3) +
+    line(gState, ser(s => s.level), 'var(--red)', 2.5);
+  gLat.svg.querySelector('.data').innerHTML = line(gLat, ser(s => s.p99_ms), 'var(--blue)');
+  for (const g of [gMain, gPsi, gState, gLat]) { const h = g.svg.querySelector('.head'); h.setAttribute('x1', g.x(t)); h.setAttribute('x2', g.x(t)); h.setAttribute('y1', g.pad.t); h.setAttribute('y2', g.h - g.pad.b); }
+
+  const s = at(Math.max(0, t - D.step_s));
+  const n = ['normal', 'card_testing', 'adaptive'].reduce((a, k) => a + (s[k] ? s[k].n : 0), 0);
+  $('r-tps').textContent = Math.round(n / D.step_s);
+  const atk = s.adaptive ? 'adaptive' : s.card_testing ? 'card_testing' : null;
+  $('r-caught').textContent = atk && s[atk].n ? `${(100 * s[atk].caught / s[atk].n).toFixed(0)} %` : '–';
+  $('r-caught').style.color = atk ? (s[atk].caught / s[atk].n > .5 ? 'var(--green)' : 'var(--red)') : '';
+  $('r-level').textContent = t >= A(3).t_s ? (s.level ?? 0) : '–';
+  $('r-psi').textContent = s.psi_txn_count_10m != null ? s.psi_txn_count_10m.toFixed(2) + (s.alert ? ' · firing' : s.pending ? ' · pending' : '') : '–';
+  $('r-psi').style.color = s.alert ? 'var(--yel)' : '';
+  $('r-state').textContent = s.shadow ? 'shadow' : s.training ? 'training' : s.waiting ? 'waiting for labels' : t >= promoT ? 'cooldown' : 'idle';
+  $('r-model').textContent = t >= promoT ? evt.promoted.model + ' (new)' : (D.events.find(e => e.event === 'drift') || {}).model || '–';
+  $('clock').textContent = mmss(t);
+
+  const k = actFor(t);
+  $('nt').textContent = `Act ${k + 1} · ${actText[k][0]}`;
+  $('nd').textContent = actText[k][1];
+  document.querySelectorAll('#acts button').forEach((b, i) => { b.classList.toggle('on', i === k); b.classList.toggle('done', i < k); });
+
+  const rows = D.samples.filter(x => x.t <= t - D.step_s).slice(-8).reverse();
+  $('feed').innerHTML = rows.map(x => `<tr><td>${mmss(x.t)}</td><td class="kind-${x.kind}">${x.kind.replace('_', ' ')}</td><td>${esc(x.card)}</td><td>${esc(x.device)}</td><td class="num">$${x.amount.toFixed(2)}</td><td class="num">${x.score.toFixed(3)}</td><td><span class="pill ${x.decision}">${x.decision}</span></td><td>${x.decision === 'ALLOW' ? '<span style="color:var(--dim)">–</span>' : x.reasons.map(esc).join(', ')}</td><td class="num">${x.latency_ms} ms</td></tr>`).join('');
+}
+
+/* ---------- playback ---------- */
+let t = 0, playing = false, speed = 30, last = 0;
+const scrub = $('scrub'); scrub.max = Math.floor(END);
+const setT = v => { t = Math.max(0, Math.min(END, v)); scrub.value = Math.floor(t); draw(t); };
+const setPlay = p => { playing = p; $('play').textContent = p ? '❚❚ Pause' : '▶ Play'; $('play').setAttribute('aria-label', p ? 'Pause' : 'Play'); if (p) { if (t >= END) setT(0); last = performance.now(); requestAnimationFrame(tick); } };
+function tick(now) { if (!playing) return; setT(t + (now - last) / 1000 * speed); last = now; if (t >= END) { setPlay(false); return; } requestAnimationFrame(tick); }
+$('play').onclick = () => setPlay(!playing);
+scrub.oninput = () => setT(+scrub.value);
+document.querySelectorAll('.speeds button').forEach(b => b.onclick = () => { speed = +b.dataset.s; document.querySelectorAll('.speeds button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.querySelectorAll('#acts button').forEach(b => b.onclick = () => { const i = +b.dataset.i; setT(i === 3 ? (firingT || A(4).t_s) : actStart(i) + 1); });
+setT(0);
+const io = new IntersectionObserver(es => { if (es[0].isIntersecting && t === 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { setPlay(true); io.disconnect(); } }, {threshold: .4});
+io.observe(document.querySelector('.replay'));
+})();
+</script>
+</body>
+</html>
